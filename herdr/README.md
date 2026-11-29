@@ -63,7 +63,10 @@ made elsewhere, it checks open PRs every 15 seconds and other checkouts
 every minute.
 
 In PRs, **Branch** opens the pull request when the current branch has exactly
-one. The GitHub panels use authenticated `gh`. Upstream's Branch Issue
+one. When the worktree branch has no PR, **Criar Pull Request** starts a
+new chat in that worktree with the default agent selected in Findings.
+The agent receives the branch and target repository and is asked to create
+the PR and return its URL. The GitHub panels use authenticated `gh`. Upstream's Branch Issue
 defaults to Linear; `estro/mods/branch-issue/mod.json` sets its provider to
 GitHub here, which lists the open issues of the active checkout and the ones
 linked to its branch. Click an issue title to open it on GitHub. The checkout

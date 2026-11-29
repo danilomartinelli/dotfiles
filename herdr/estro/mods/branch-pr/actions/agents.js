@@ -1,6 +1,6 @@
 // Handing work to the agents: who is on this PR, and what to send them.
 import { h_flex } from "gpui-base";
-import { agents, panes, hc, knownAgents, run } from "herdr";
+import { agents, panes, hc, knownAgents, run, shared } from "herdr";
 import { agentsOnPR, commentMessage, fixCheckMessage, unresolvedMessage } from "../github/model.js";
 import { SmallButton, MenuButton } from "../views/ui.js";
 
@@ -38,13 +38,14 @@ export const agentMethods = {
   // cached, so asking on every space change costs little.
   loadNewAgents(sp, cx) {
     const machine = sp?.machine ?? null;
+    this.newAgents = null;
     cx.spawn(async (cx) => {
       try {
         const known = await knownAgents({ on: machine });
-        if ((this.sp?.machine ?? null) === machine)
+        if (this.sp === sp)
           this.newAgents = known.filter((a) => a.installed);
       } catch {
-        this.newAgents = [];
+        if (this.sp === sp) this.newAgents = [];
       }
       cx.notify();
     });
@@ -116,14 +117,31 @@ export const agentMethods = {
   },
 
   // A new agent gets its own tab, in the work's folder, with the message as its first prompt.
-  startAgent(agent, message) {
+  startAgent(agent, message, folder = this.workFolder()) {
     run("tab.new", {
       space: this.sp?.id,
-      folder: this.workFolder(),
+      folder,
       argv: agent.run,
       task: message,
     });
     this.notice = `Started ${agentName(agent)} in a new tab.`;
+  },
+
+  createPullRequest(cx) {
+    if (this.view !== "branch" || !this.emptyBranchRepos?.includes(this.repo) || this.repoLoading) return;
+    const available = (this.newAgents ?? []).filter((agent) => agent.run?.length);
+    const preferred = shared("estro.chat-agent:" + JSON.stringify(this.sp.machine ?? null));
+    const agent = available.find((entry) => entry.key === preferred) ?? available[0];
+    if (agent) {
+      const task = `Create a pull request for branch ${JSON.stringify(this.branch)} in ${JSON.stringify(this.repo)}. ` +
+        "Verify the current worktree and branch, choose the appropriate base, and inspect the changes. " +
+        "If a PR already exists, return its URL. Otherwise publish the branch as needed, " +
+        "open the PR following the repository's instructions, and report its URL.";
+      this.startAgent({ ...agent, tab_name: agent.name }, task, this.sp.folder);
+    } else {
+      this.error = "No installed chat agent is available on this machine.";
+    }
+    cx.notify();
   },
 
   // A dropdown of who can take this: agents on the PR first, then the rest of this space,

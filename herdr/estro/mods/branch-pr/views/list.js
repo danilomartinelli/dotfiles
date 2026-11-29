@@ -250,16 +250,24 @@ export const listMethods = {
   },
 
   branchList(t) {
-    if (!this.branchPRs.length && this.branchLoading) return Busy("Loading this branch's PRs…");
+    if (!this.branchPRs.length && (this.branchLoading || !this.branchLoaded))
+      return Busy("Loading this branch's PRs…");
     const list = v_flex().id("pr-branch-list").flex_1().min_h(0).overflow_y_scrollbar().p(6).gap(2);
-    if (!this.branchPRs.length)
+    if (!this.branchPRs.length) {
       list.child(
         Message(
-          this.branch
-            ? `No pull requests from ${this.branch}.`
-            : "Check out a branch to see its pull requests.",
+          !this.branch ? "Check out a branch to see its pull requests."
+            : this.emptyBranchRepos?.length ? `No pull requests from ${this.branch}.`
+            : "Pull request lookup unavailable for this branch.",
         ),
       );
+      if (this.emptyBranchRepos?.includes(this.repo) && !this.repoLoading)
+        list.child(Button({
+          id: "pr-create", label: "Criar Pull Request", primary: true,
+          disabled: !this.newAgents,
+          onClick: (cx) => this.createPullRequest(cx),
+        }));
+    }
     return list.children(this.branchPRs.map((p) => this.prRow(p, t, p.repository ?? this.repo)));
   },
 

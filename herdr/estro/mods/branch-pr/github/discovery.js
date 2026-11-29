@@ -29,6 +29,7 @@ export const discoveryMethods = {
     this.serverSearch = searchQuery(this.search.value());
     this.branch = null;
     this.branchPRs = [];
+    this.emptyBranchRepos = [];
     this.listLoaded = false;
     this.branchLoaded = false;
     this.contextSince = Date.now();
@@ -98,6 +99,7 @@ export const discoveryMethods = {
     const key = this.spaceKey;
     const options = { cwd: sp.folder, on: sp.machine };
     this.branchLoading = true;
+    this.emptyBranchRepos = [];
     cx.spawn(async (cx) => {
       try {
         const result = await exec("git", ["symbolic-ref", "--quiet", "--short", "HEAD"], options);
@@ -112,6 +114,7 @@ export const discoveryMethods = {
           ["config", "--get", `branch.${this.branch}.herdr-pr`],
           options,
         );
+        if (binding.code !== 0 && binding.code !== 1) throw new Error("Cannot read the worktree's PR association.");
         const association = /^([\w.-]+\/[\w.-]+)#([1-9][0-9]*)$/.exec(binding.stdout?.trim() ?? "");
         if (association) {
           const linked = await this.api(
@@ -142,7 +145,7 @@ export const discoveryMethods = {
         if (failures.length) {
           this.notice = `${failures.length} remote repositories could not be checked.`;
           if (!this.branchPRs.length) this.error = failures[0].reason.message;
-        }
+        } else if (!this.branchPRs.length) this.emptyBranchRepos = repositories;
       } catch (e) {
         if (token === this.branchToken) this.error = e.message;
       } finally {

@@ -13,6 +13,7 @@ const host = {
     export const writeTextFile = (path, value) => writeFile(path, value, { flag: "wx" });
     export const theme = () => ({});
     export function setExec(fn) { exec = fn; }
+    export function setChatHost(listAgents, command) { knownAgents = listAgents; run = command; }
     export const checking = () => false;
     export function setWatch(fn) { watchFolder = fn; }
     const values = new Map();
@@ -54,6 +55,66 @@ registerHooks({
 const { discoveryMethods } = await import("../../herdr/estro/mods/branch-pr/github/discovery.js");
 const { sidebarMethods } = await import("../../herdr/estro/mods/better-changes/views/sidebar.js");
 const { text } = await import("gpui-kit");
+
+test("a confirmed empty branch opens a PR creation chat in its worktree", async () => {
+  const { clicks, div } = await import("gpui-kit");
+  const { setExec, setShared, setChatHost } = await import("herdr");
+  const { agentMethods } = await import("../../herdr/estro/mods/branch-pr/actions/agents.js");
+  const { listMethods } = await import("../../herdr/estro/mods/branch-pr/views/list.js");
+  const repo = "owner/repo";
+  const sp = { id: "space-7", folder: "/worktrees/feature", machine: "builder" };
+  let branch = "feature", response = [], fail = false;
+  const chats = [], jobs = [];
+  const cx = { notify() {}, spawn(fn) { jobs.push(fn(cx)); } };
+  setChatHost(async ({ on }) => {
+    assert.equal(on, sp.machine);
+    return ["a", "b"].map((key) => ({ name: key, key, installed: true, run: [key, "--chat"] }));
+  }, (name, args) => chats.push({ name, ...args }));
+  setExec(async (cmd, args, options) => {
+    assert.equal(cmd, "git");
+    assert.deepEqual(options, { cwd: sp.folder, on: sp.machine });
+    return args[0] === "symbolic-ref" && branch ? { code: 0, stdout: branch } : { code: 1, stdout: "" };
+  });
+  const panel = { ...discoveryMethods, ...agentMethods, ...listMethods, sp, repo, branchToken: 0,
+    view: "branch", branchPRs: [], discoverRemotes: async () => [{ repo }], openSoleBranchPR() {},
+    prRow: () => div(), api: async ({ action }) => {
+      assert.equal(action, "branch");
+      if (fail) throw Error("Network unavailable");
+      return { items: response };
+    } };
+  function button() {
+    clicks.clear();
+    panel.branchList({});
+    return clicks.get("pr-create");
+  }
+  async function refresh() {
+    panel.loadBranchPRs(cx);
+    assert.equal(button(), undefined);
+    await Promise.all(jobs.splice(0));
+  }
+  panel.loadNewAgents(sp, cx);
+  await refresh();
+  setShared('estro.chat-agent:"builder"', "b");
+  button()(null, cx);
+  assert.deepEqual(chats[0].argv, ["b", "--chat"]);
+  assert.equal(chats[0].name, "tab.new");
+  assert.equal(chats[0].folder, sp.folder);
+  assert.equal(chats[0].space, sp.id);
+  assert.ok(chats[0].task.includes(repo) && chats[0].task.includes(branch));
+  setShared('estro.chat-agent:"builder"', "uninstalled");
+  button()(null, cx);
+  assert.deepEqual(chats[1].argv, ["a", "--chat"]);
+  fail = true;
+  await refresh();
+  assert.equal(button(), undefined);
+  fail = false;
+  response = [{ id: "pr", headRepository: { nameWithOwner: repo } }];
+  await refresh();
+  assert.equal(button(), undefined);
+  branch = "";
+  await refresh();
+  assert.equal(button(), undefined);
+});
 
 test("native CLI hook events update child rows in Spaces and Agents", async (t) => {
   const { Agents } = await import("../../herdr/estro/mods/better-sidebar/views/agents.js");
