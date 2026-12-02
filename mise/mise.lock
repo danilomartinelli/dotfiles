@@ -452,13 +452,6 @@ backend = "npm:eas-cli"
 version = "9.9.2"
 backend = "npm:neonctl"
 
-[[tools."npm:opencode-ai"]]
-version = "1.19.6"
-backend = "npm:opencode-ai"
-
-[tools."npm:opencode-ai".options]
-npm_args = "--ignore-scripts=false"
-
 [[tools."npm:skills"]]
 version = "1.9.0"
 backend = "npm:skills"

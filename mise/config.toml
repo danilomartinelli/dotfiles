@@ -25,7 +25,6 @@ node = "lts"                                                    # Node.js LTS
 "npm:@openai/codex" = "0.171.0"                                 # Codex CLI
 "npm:eas-cli" = "27.11.0"                                        # Expo Application Services CLI
 "npm:neonctl" = "9.9.2"                                         # Neon CLI
-"npm:opencode-ai" = { version = "1", npm_args = "--ignore-scripts=false" } # OpenCode CLI
 "npm:skills" = "1.9.0"                                          # Agent skills CLI
 "npm:typescript-language-server" = { version = "6.1.0", npm_args = "typescript@6.0.3" } # TypeScript and JavaScript language server for Claude Code
 "npm:wrangler" = "4.166.0"                                      # Cloudflare Workers CLI

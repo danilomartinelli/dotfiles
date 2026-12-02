@@ -122,8 +122,35 @@ EOF
   assert_equal 'installed update' "$(cat "$app_dir/mods/skillshare/version.js")" 'existing Skillshare version'
   assert_links_to "$fixture/home/.config/opencode/opencode.jsonc" \
     "$REPOSITORY_ROOT/opencode/opencode.jsonc"
-  assert_links_to "$fixture/home/.config/opencode/tui.jsonc" \
-    "$REPOSITORY_ROOT/opencode/tui.jsonc"
+  assert_links_to "$fixture/home/.config/opencode/cli.json" \
+    "$REPOSITORY_ROOT/opencode/cli.json"
+}
+
+# OpenCode v2 saves a setting by writing a new cli.json over the link. The copy
+# it leaves is kept on every later run instead of filling the backup slot.
+test_opencode_keeps_its_own_cli_config() {
+  local fixture
+  fixture=$(installer_fixture)
+  mkdir -p "$fixture/home/.config/opencode"
+  printf '{"theme": {"name": "chosen in OpenCode"}}\n' >"$fixture/home/.config/opencode/cli.json"
+  invoke_topic "$fixture" opencode
+  invoke_topic "$fixture" opencode
+
+  assert_contains "$fixture/home/.config/opencode/cli.json" 'chosen in OpenCode'
+  [ ! -e "$fixture/home/.config/opencode/cli.json.backup" ] \
+    || scenario_fail 'OpenCode'"'"'s own cli.json was backed up'
+}
+
+# OpenCode v1 read its terminal settings from tui.jsonc; v2 reads cli.json.
+test_the_retired_opencode_tui_link_is_removed() {
+  local fixture
+  fixture=$(installer_fixture)
+  mkdir -p "$fixture/home/.config/opencode"
+  ln -s "$REPOSITORY_ROOT/opencode/tui.jsonc" "$fixture/home/.config/opencode/tui.jsonc"
+  invoke_topic "$fixture" opencode
+
+  [ ! -L "$fixture/home/.config/opencode/tui.jsonc" ] \
+    || scenario_fail 'the retired OpenCode v1 TUI link is still present'
 }
 
 # Kimi Code read the shared instructions from ~/.agents until it was removed.
@@ -256,6 +283,10 @@ scenario_run 'the retired Kimi Code instructions link is removed' \
   test_the_retired_kimi_instructions_link_is_removed
 scenario_run 'foreign instructions at the retired path are kept' \
   test_foreign_instructions_at_the_retired_path_are_kept
+scenario_run 'the retired OpenCode v1 TUI link is removed' \
+  test_the_retired_opencode_tui_link_is_removed
+scenario_run 'OpenCode keeps its own CLI config' \
+  test_opencode_keeps_its_own_cli_config
 scenario_run 'Claude Code leaves its version to Mise' \
   test_claude_code_leaves_its_version_to_mise
 scenario_run 'Claude Code hooks reach Impeccable only through the gate' \

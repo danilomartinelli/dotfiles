@@ -74,10 +74,10 @@ test_pruning_leaves_the_lock_alone() {
   assert_not_contains "$fixture/mise-trace.jsonl" '"locked": false'
 }
 
-# The postinstall repairs look their tool up with `mise where`, which fails for a
-# tool that is not installed. Under `set -e` that substitution used to end the
-# run on the spot, silently and with a failing status, so a machine without
-# Claude Code could never reach the OpenCode repair or finish the topic.
+# The Claude Code postinstall looks its tool up with `mise where`, which fails
+# for a tool that is not installed. Under `set -e` that substitution used to end
+# the run on the spot, silently and with a failing status, so a machine without
+# Claude Code could never finish the topic.
 test_an_absent_agent_cli_does_not_stop_the_run() {
   local fixture status=0
   fixture=$(new_fixture)
@@ -86,9 +86,7 @@ test_an_absent_agent_cli_does_not_stop_the_run() {
 
   assert_equal 0 "$status" 'run status without the agent CLIs'
   assert_contains "$fixture/events.log" 'mise where npm:@anthropic-ai/claude-code'
-  assert_contains "$fixture/events.log" 'mise where npm:opencode-ai'
   assert_not_contains "$fixture/stdout.log" 'claude-code postinstall'
-  assert_not_contains "$fixture/stdout.log" 'opencode native binary'
 }
 
 scenario_run 'the run installs what the lock records' \

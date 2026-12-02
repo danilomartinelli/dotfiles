@@ -157,9 +157,9 @@ Versions already committed to the Mise lock, including those received by
 `git pull`, are applied before the picker. Selecting a new Mise release updates
 the appropriate declaration, regenerates its lock, installs the selected tools,
 and refreshes the README catalog. Review and commit that diff separately:
-`dot` does not commit or push. Channels such as Node `lts`, Java `temurin-25`,
-Erlang `29` and OpenCode `1` are retained; exact pins can advance across major
-versions, which the picker highlights.
+`dot` does not commit or push. Channels such as Node `lts`, Java `temurin-25`
+and Erlang `29` are retained; exact pins can advance across major versions,
+which the picker highlights.
 The Mise installer also checks the installed formatter plugins against their
 pins and refreshes only mdformat when those versions differ, or when a pruned
 Python runtime has left its environment without an interpreter.
@@ -291,6 +291,7 @@ options, and Mise declarations that span lines or list several versions. See the
 | `mkcert`                             | Locally trusted development certificates                         |
 | `neovim`                             | Terminal editor                                                  |
 | `nixfmt`                             | Nix formatter                                                    |
+| `anomalyco/tap/opencode-v2`          | OpenCode v2 coding agent CLI (`opencode`)                        |
 | `pandoc`                             | Document converter                                               |
 | `ripgrep`                            | Fast recursive text search                                       |
 | `skillshare`                         | Manage agent skills and power the Skillshare panel in Herdr      |
@@ -312,8 +313,8 @@ options, and Mise declarations that span lines or list several versions. See the
 <!-- generated-end -->
 
 Third-party taps are declared in `Brewfile`. `homebrew/_bundle.sh` maintains a
-narrow trust list for `coollabsio/coolify-cli`, `psviderski/tap`, and
-`vultr/vultr-cli` before running `brew bundle`.
+narrow trust list for `anomalyco/tap`, `coollabsio/coolify-cli`,
+`psviderski/tap`, and `vultr/vultr-cli` before running `brew bundle`.
 
 [Coolify CLI](https://coolify.io/docs/cli/installation) installs the `coolify`
 command from its official tap. `coolify/completion.zsh` loads Zsh completion
@@ -323,17 +324,17 @@ from the installed CLI after `compinit`, when the command is available.
 
 <!-- generated: homebrew-casks -->
 
-| Group                     | Homebrew casks                                                                                                                |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Development               | `android-studio`, `antigravity-cli`, `claude`, `cursor-cli`, `grok-build`, `herdr-app`, `lens`, `postman`, `tableplus`, `zed` |
-| Terminal and AWS          | `ghostty`, `session-manager-plugin`                                                                                           |
-| Window and menu bar       | `bartender`, `keyclu`                                                                                                         |
-| Browsers and productivity | `archiver-app`, `caffeine`, `thebrowsercompany-dia`, `google-drive`, `paste`, `raycast`, `skim`                               |
-| Design and media          | `cleanshot`, `figma`, `spotify`                                                                                               |
-| Communication             | `readdle-spark`, `slack`, `whatsapp`                                                                                          |
-| Network and security      | `bitwarden`, `tailscale-app`, `yubico-authenticator`                                                                          |
-| Runtime and containers    | `orbstack`                                                                                                                    |
-| Fonts                     | `font-jetbrains-mono-nerd-font`                                                                                               |
+| Group                     | Homebrew casks                                                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Development               | `android-studio`, `antigravity-cli`, `claude`, `cursor-cli`, `grok-build`, `herdr-app`, `lens`, `opencode-desktop`, `postman`, `tableplus`, `t3-code`, `zed` |
+| Terminal and AWS          | `ghostty`, `session-manager-plugin`                                                                                                                          |
+| Window and menu bar       | `bartender`, `keyclu`                                                                                                                                        |
+| Browsers and productivity | `archiver-app`, `caffeine`, `thebrowsercompany-dia`, `google-drive`, `grok-bot`, `paste`, `raycast`, `skim`                                                  |
+| Design and media          | `cleanshot`, `figma`, `spotify`                                                                                                                              |
+| Communication             | `readdle-spark`, `slack`, `whatsapp`                                                                                                                         |
+| Network and security      | `bitwarden`, `tailscale-app`, `yubico-authenticator`                                                                                                         |
+| Runtime and containers    | `orbstack`                                                                                                                                                   |
+| Fonts                     | `font-jetbrains-mono-nerd-font`                                                                                                                              |
 
 <!-- generated-end -->
 
@@ -414,7 +415,6 @@ See [Mise maintenance](mise/README.md) for the policy interface and validation.
 | `npm:@openai/codex`                         | `0.171.0`        | Codex CLI                                                 |
 | `npm:eas-cli`                               | `27.11.0`        | Expo Application Services CLI                             |
 | `npm:neonctl`                               | `9.9.2`          | Neon CLI                                                  |
-| `npm:opencode-ai`                           | `1`              | OpenCode CLI                                              |
 | `npm:skills`                                | `1.9.0`          | Agent skills CLI                                          |
 | `npm:typescript-language-server`            | `6.1.0`          | TypeScript and JavaScript language server for Claude Code |
 | `npm:wrangler`                              | `4.166.0`        | Cloudflare Workers CLI                                    |
@@ -727,7 +727,7 @@ checkout's `bin/dot`, and `dot --help` should print the dotfiles management help
 | SOPS age identities    | `~/.config/sops/age/`              | Machine-private, mode `600`                                                    |
 | Zed settings           | `~/.config/zed/settings.json`      | Tracked JSONC-compatible config, no plaintext credentials                      |
 | Neovim configuration   | `~/.config/nvim`                   | `init.lua` and the plugin lock linked; Neovim's own writes land as a diff      |
-| OpenCode config        | `~/.config/opencode`               | `opencode.jsonc` and `tui.jsonc` linked; the rest is OpenCode's own            |
+| OpenCode config        | `~/.config/opencode`               | `opencode.jsonc` and `cli.json` linked; the rest is OpenCode's own             |
 | Claude Code settings   | `~/.claude/settings.json`          | Tracked; Claude Code's own writes land as a diff                               |
 | Herdr settings         | `~/.config/herdr-app`              | Settings, programs, theme and Estro layout and mods                            |
 | btop settings          | `~/.config/btop`                   | `btop.conf` and the theme linked; btop's own writes land as a diff             |
@@ -874,16 +874,15 @@ project's own instructions still take precedence.
   state and desktop preferences, so it is not versioned. Upgrade the managed CLI through
   `dot`'s software picker; its package-manager self-update installs a separate
   copy outside the Mise declaration and lock.
-- **OpenCode** runs from Mise. `opencode.jsonc` declares the models, the
-  Argent MCP server, three plugins, and the MCP servers rendered from the
-  catalog below;
-  `tui.jsonc` holds the terminal defaults. OpenCode has no Anthropic
-  subscription login of its own, so that file pins the Anthropic auth plugin on
-  the release line matching the installed OpenCode; see the
-  [Anthropic provider notes](opencode/README.md#anthropic-provider). The topic
-  stays on OpenCode v1 for the reasons in
-  [`opencode/README.md`](opencode/README.md#staying-on-opencode-v1), which also
-  explains the two deprecated keys the file keeps.
+- **OpenCode** is v2, the `opencode-v2` formula from the `anomalyco/tap` tap;
+  the `opencode-desktop` cask is its desktop app. `opencode.jsonc` declares the
+  models, the Argent MCP server, two plugins, and the MCP servers rendered from
+  the catalog below; `cli.json` holds the terminal defaults. OpenCode has no Anthropic subscription login of its own,
+  so that file pins the Anthropic auth plugin on the release line matching the
+  installed OpenCode; see the
+  [Anthropic provider notes](opencode/README.md#anthropic-provider).
+  [`opencode/README.md`](opencode/README.md#moving-from-opencode-v1) records
+  what the move from v1 changed and the deprecated form the file keeps.
 - **Grok Build** is the `grok-build` cask, which installs `grok` and its shell
   completion. `grok/env.zsh` sets `GROK_DISABLE_AUTOUPDATER`, because its own
   updater would install a second copy below `~/.grok` outside Homebrew.
@@ -912,6 +911,8 @@ project's own instructions still take precedence.
   every command without asking; Codex keeps the `--no-daemon` Herdr itself
   passes. Herdr needs `herdr-core`, which
   Homebrew does not package: accept the install Herdr offers on first launch.
+- **T3 Code** is the `t3-code` cask, a desktop GUI for coding agents. No topic
+  links anything of it, so its settings stay machine-local.
 
 The installers of Grok, Antigravity and Cursor outside Homebrew append `PATH`
 lines to `~/.zshrc`, which is a link into this checkout. Discard that diff

@@ -186,9 +186,10 @@ visitor.
 
 ### Coding agents
 
-Claude Code, Codex and OpenCode run from Mise; the Antigravity,
-Cursor and Grok CLIs, the Claude desktop app and Herdr are casks. An agent
-topic links only credential-free files:
+Claude Code and Codex run from Mise; OpenCode is the `opencode-v2` formula
+from the `anomalyco/tap` tap; the Antigravity, Cursor and Grok CLIs, the Claude
+and OpenCode desktop apps, Herdr and T3 Code are casks. An agent topic links
+only credential-free files:
 
 - `claude/settings.json`, `herdr/settings.json`,
   `neovim/nvim-pack-lock.json` and `btop/btop.conf` are linked files their
@@ -202,13 +203,14 @@ topic links only credential-free files:
   `_scripts/mcp-servers render`; never edit `context_servers` in
   `zed/settings.json` or `mcp.servers` in `opencode/opencode.jsonc` by hand.
 
-`opencode/opencode.jsonc` is read by OpenCode 1 (`npm:opencode-ai`). It uses
-the current `agents` and `mcp.servers` keys and keeps two deprecated forms on
-purpose, because OpenCode 1 ignores their replacements: the `plugin` list and
-Argent's top-level `mcp` entry with its numeric `timeout`. Move the
-`@ex-machina/opencode-anthropic-auth` pin only with `npm:opencode-ai`; its two
-release lines serve the two OpenCode majors. Validate a model ID and its
-variants against the live `opencode models <provider> --verbose` catalog.
+`opencode/opencode.jsonc` and `opencode/cli.json` are read by OpenCode v2
+(`anomalyco/tap/opencode-v2`). The config uses the current `agents`,
+`mcp.servers` and `plugins` keys and keeps one deprecated form on purpose:
+Argent's top-level `mcp` entry with its numeric `timeout`, because
+`_scripts/mcp-servers` renders `mcp.servers` whole. Move the
+`@ex-machina/opencode-anthropic-auth` pin only with the OpenCode major; its two
+release lines serve the two OpenCode majors. Validate a model ID against the
+live `opencode models` catalog.
 Variants are model-specific and written as `provider/model#variant`, the only
 reasoning knob an agent accepts: `reasoningEffort` and `textVerbosity` are
 provider option names that OpenCode discards without a word.

@@ -27,9 +27,10 @@
     // them off at 60.0s and left the tool-server booting a device the caller
     // had already given up on. Cover Argent's own 15-minute ceiling instead.
     //
-    // This entry stays in the deprecated top-level form on purpose: OpenCode 1
-    // reads `servers` below but drops the timeout object declared there, and
-    // the number here is the only timeout it honors.
+    // This entry stays in the deprecated top-level form on purpose:
+    // `_scripts/mcp-servers` renders `servers` below whole from a catalog with
+    // no timeout or enabled column. OpenCode v2 still reads this form, applying
+    // the number to the startup, catalog and execution timeouts alike.
     "argent": {
       "type": "local",
       "command": ["argent", "mcp"],
@@ -55,21 +56,16 @@
       }
     }
   },
-  // `plugin` is deprecated in favor of `plugins`, which OpenCode 1 parses and
-  // then ignores: nothing declared there is loaded. Rename it only together
-  // with the move to OpenCode v2.
-  "plugin": [
-    // OpenCode ships no Anthropic subscription login of its own: without this
-    // plugin the stored Anthropic OAuth credential is listed by
-    // `opencode auth list` and the provider still resolves to "Provider not
-    // found".
+  "plugins": [
+    // OpenCode ships no Anthropic subscription login of its own; this plugin
+    // provides it.
     //
     // The two release lines of this package are not cross-compatible and share
-    // one npm name: 1.x on `latest` is the OpenCode v1 plugin, 2.x on `next` is
-    // the OpenCode v2 one, which OpenCode 1.x refuses with "must default export
-    // an object with server()". Move this pin only with npm:opencode-ai.
-    "@ex-machina/opencode-anthropic-auth@1.8.6",
-    "@tarquinen/opencode-dcp@3.2.1",
-    "@franlol/opencode-md-table-formatter@0.0.6"
+    // one npm name: 2.x on `next` is the OpenCode v2 plugin, and 1.x on
+    // `latest` is the v1 one, which OpenCode v2 refuses with "Plugin must
+    // export a default definition with an id and an effect or setup
+    // function". Move this pin only with the OpenCode major in the Brewfile.
+    "@ex-machina/opencode-anthropic-auth@2.0.0-next.8",
+    "@tarquinen/opencode-dcp@3.2.1"
   ]
 }

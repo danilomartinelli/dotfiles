@@ -30,9 +30,10 @@ added by hand would disappear without a trace, so it is reported instead.
 ## Consequences
 
 - The rendered member holds no comments; the reasons live in the catalog.
-- Argent stays outside the catalog. OpenCode 1 honours its timeout only in a
+- Argent stays outside the catalog. OpenCode 1 honoured its timeout only in a
   deprecated form directly under `mcp`, which the consumer does not render and
-  leaves untouched.
+  leaves untouched. OpenCode v2 still reads that form, and the catalog has no
+  column for the timeout or the disabled state, so the entry stays there.
 - A row may leave an agent out. Claude Code gets PostHog from its plugin, and
   Codex cannot add an OAuth server without a browser, which setup cannot wait
   for; the checklist names that command.

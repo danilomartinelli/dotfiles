@@ -385,8 +385,9 @@ classifier lists every installer and decides none of this order.
 - Zed's `settings.json` and `keymap.json` are JSONC-compatible despite their
   `.json` suffix. Comment-only lines are allowed, while formatter output omits
   trailing commas.
-- OpenCode configuration uses `.jsonc`; retain comments only when they explain a
-  non-obvious policy or compatibility constraint.
+- OpenCode's main configuration uses `.jsonc`; retain comments only when they
+  explain a non-obvious policy or compatibility constraint. Its `cli.json`
+  keeps the name OpenCode v2 reads and stays strict JSON.
 - Zed uses its managed Prettier for JSON and JSONC. The repository
   `.prettierrc.json` forces the `json` parser and disables trailing commas for
   `*.jsonc`, matching Zed's documented workaround.

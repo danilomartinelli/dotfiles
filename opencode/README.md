@@ -1,15 +1,15 @@
 # OpenCode
 
-The OpenCode CLI (`npm:opencode-ai` in `mise/config.toml`) is upstream. This
-topic owns two files in `~/.config/opencode`; OpenCode owns everything else there, including the
-`package.json`, `bun.lock` and `node_modules` it writes while installing
-plugins. The global agent instructions it reads as `AGENTS.md` come from the
-`agents` topic, shared with every other coding agent.
+OpenCode v2 is the `opencode-v2` formula from the `anomalyco/tap` tap, both
+declared in the `Brewfile`, beside the `opencode-desktop` cask for the desktop
+app. This topic owns two files in `~/.config/opencode`; OpenCode owns
+everything else there. The global agent instructions it reads as `AGENTS.md`
+come from the `agents` topic, shared with every other coding agent.
 
 | Path in `~/.config/opencode` | Purpose                                      |
 | ---------------------------- | -------------------------------------------- |
 | `opencode.jsonc`             | Models, MCP servers and plugins              |
-| `tui.jsonc`                  | Theme, interaction and notification defaults |
+| `cli.json`                   | Theme, interaction and notification defaults |
 
 ## Install or refresh
 
@@ -17,12 +17,31 @@ plugins. The global agent instructions it reads as `AGENTS.md` come from the
 opencode/install.sh
 ```
 
-Bootstrap and `dot` also invoke this installer. It only links the two files, so
-re-running it is harmless. Start a new OpenCode process to load a change; an
-existing one keeps the configuration it loaded.
+Bootstrap and `dot` also invoke this installer. It only links the two files
+and removes the `tui.jsonc` link OpenCode v1 read, so re-running it is
+harmless. Start a new OpenCode process to load a change.
 
-The TUI uses Catppuccin Macchiato, `ctrl+x` as leader, `ctrl+p` for commands,
-accelerated scrolling, a blinking block cursor and silent notifications.
+The terminal interface uses Catppuccin Macchiato, `ctrl+x` as leader, `ctrl+p`
+for commands, accelerated scrolling, a blinking block cursor and silent
+notifications.
+
+### `cli.json` becomes OpenCode's own copy
+
+OpenCode v2 saves a setting changed inside it, and views it remembers such as
+the full-screen diff, by writing a new `cli.json` over the old one. That
+replaces the link with a regular file, after which a change to
+`opencode/cli.json` no longer reaches OpenCode. v2 also writes one of its own
+when it starts before the installer has linked one, carrying over the
+interface state v1 kept in `~/.local/state/opencode/kv.json`. The installer
+keeps such a copy rather than backing it up, so `dot` never fails over it, and
+
+```bash
+_scripts/link-config --status opencode/cli.json ~/.config/opencode/cli.json
+```
+
+reports it as a conflict. To return to the tracked file, carry any setting
+worth keeping into `opencode/cli.json`, delete the copy, and run
+`opencode/install.sh`.
 
 ## Models
 
@@ -32,58 +51,61 @@ last one picked. The `title` and `summary` agents name the small model, which
 the deprecated `small_model` key used to select.
 
 Each agent names its model and variant together, as `provider/model#variant`.
-Variants are model-specific. Validate a model ID and its variants against the
-live catalog before changing them:
+Variants are model-specific. Validate a model ID against the live catalog
+before changing it:
 
 ```bash
-opencode models <provider> --verbose
+opencode models | grep '^<provider>/'
 ```
 
 The variant is the only reasoning knob an agent accepts. `reasoningEffort` and
 `textVerbosity` are provider option names that OpenCode discards without a
 word.
 
-### Deprecated keys kept on purpose
+### A deprecated form kept on purpose
 
 The published schema marks `agent`, `small_model`, `plugin` and server entries
-directly under `mcp` as deprecated. OpenCode 1 reads the replacements for the
-first two, and for `mcp.servers` except its timeout, so the file uses them. Two
-deprecated forms remain because their replacements do nothing in OpenCode 1,
-checked with `opencode debug config` on 1.19:
+directly under `mcp` as deprecated. The file uses the replacements of the
+first three. Argent's entry stays directly under `mcp`, because
+`_scripts/mcp-servers` renders `mcp.servers` whole from a catalog that has no
+timeout or enabled column. `opencode debug config --standalone` on 2.4.3 shows
+v2 reading it as a disabled server under `mcp.servers` whose numeric `timeout`
+becomes its startup, catalog and execution timeouts.
 
-- `plugin`: entries under `plugins` are parsed and never loaded.
-- Argent's entry directly under `mcp`: a `timeout` object under `mcp.servers`
-  is dropped, and the numeric `timeout` of the old form is the only one
-  honored.
+### Moving from OpenCode v1
 
-Rename both only together with the move to OpenCode v2.
+OpenCode v1 came from `npm:opencode-ai` in `mise/config.toml`; v2 comes from
+Homebrew. The move changed these:
 
-### Staying on OpenCode v1
-
-OpenCode v2 is published as `@opencode/cli`, beside `opencode-ai`, which still
-carries v1. This topic stays on v1 until these hold:
-
-- `@franlol/opencode-md-table-formatter` has a v2 release. Its only hook has no
-  v2 equivalent.
-- v2 runs language servers. It accepts `lsp: true` and does nothing with it.
-
-v2 also reads its terminal settings from `cli.json` rather than `tui.jsonc`, so
-moving means rewriting that file, and the Anthropic plugin moves to its `2.x`
-line under the `plugins` key.
+- `tui.jsonc` became `cli.json`, whose keys differ: the theme is
+  `theme.name`, the leader timeout is `leader.timeout`, and the command palette
+  binding is `command.palette.show`. With `scroll.acceleration` on, v2 ignores
+  a scroll speed, so none is set. The diff wrapping, sidebar, scrollbar,
+  thinking and animation choices v1 kept as interface state are declared there
+  too, because v2 keeps them in that file.
+- The `plugin` list became `plugins`, and the Anthropic plugin moved to its
+  `2.x` line.
+- `@franlol/opencode-md-table-formatter` was dropped. It has no v2 release, and
+  v2 refuses to load its v1 one.
+- Mise's post-install no longer repairs the OpenCode native executable, which
+  only the npm package needed.
 
 ## Anthropic provider
 
-OpenCode ships no Anthropic subscription login. Without a plugin,
-`opencode auth list` reports the stored Anthropic OAuth credential and
-`opencode models anthropic` still answers `Provider not found`.
-`opencode.jsonc` pins `@ex-machina/opencode-anthropic-auth` for that reason.
+OpenCode ships no Anthropic subscription login, so `opencode.jsonc` pins
+`@ex-machina/opencode-anthropic-auth`. A listing is no test of it: with the
+plugin refused, v2 2.4.3 still lists the `anthropic/*` models in
+`opencode models`.
 
-Its two release lines share one npm name and are not cross-compatible: `1.x` on
-the `latest` tag is the OpenCode v1 plugin declared under the `plugin` key, and
-`2.x` on `next` is the OpenCode v2 one declared under `plugins`. The pin follows
-`npm:opencode-ai` in `mise/config.toml`; loading the wrong line fails with
-`must default export an object with server()` and leaves the provider missing
-rather than reporting a credential problem.
+Its two release lines share one npm name and are not cross-compatible: `2.x` on
+the `next` tag is the OpenCode v2 plugin, and `1.x` on `latest` is the v1 one.
+The pin follows the OpenCode major in the `Brewfile`. v2 refuses the v1 line
+and says so in `~/.local/share/opencode/log/opencode.log`; check there after
+moving the pin. The line reads `failed to load plugin`, and its cause:
+
+```text
+Plugin must export a default definition with an id and an effect or setup function.
+```
 
 ## Coding-plan providers
 
@@ -106,10 +128,10 @@ one platform is rejected by the other's endpoint at request time.
 
 ## Code navigation: LSP and CodeGraph
 
-`lsp: true` enables OpenCode's native language servers, which start on demand
+`lsp: true` enables OpenCode's built-in language servers, which start on demand
 for the languages a project contains. Server availability still depends on the
 language and its project dependencies. See the
-[native LSP guide](https://opencode.ai/docs/lsp/).
+[LSP guide](https://opencode.ai/docs/lsp/).
 
 CodeGraph is declared through Mise. `mcp.servers` is rendered from
 `agents/_mcp-servers.tsv` by `_scripts/mcp-servers render` and is not edited

@@ -43,23 +43,3 @@ if [ -n "$claude_install_dir" ] && [ -f "$claude_install_cjs" ]; then
     installer_warn "claude postinstall failed — run manually: node $claude_install_cjs"
   fi
 fi
-
-# Fix opencode native binary when the aube installer leaves the stub in place.
-# The postinstall.mjs calls npm internally which can fail when ~/.npm has
-# root-owned files. We bypass it by hard-linking the platform binary directly.
-opencode_install_dir=$("$mise_policy" "$DOTFILES_ROOT" run where npm:opencode-ai 2>/dev/null) || opencode_install_dir=''
-if [ -n "$opencode_install_dir" ]; then
-  opencode_exe=$(find "$opencode_install_dir" \
-    -name opencode.exe -path "*/opencode-ai/bin/opencode.exe" 2>/dev/null | head -1)
-  opencode_native=$(find "$opencode_install_dir" \
-    -name opencode -path "*/opencode-darwin-arm64/bin/opencode" 2>/dev/null | head -1)
-  if [ -f "$opencode_exe" ] && [ -f "$opencode_native" ] && ! file "$opencode_exe" | grep -q 'Mach-O'; then
-    installer_banner "Fixing opencode native binary"
-    if ln -f "$opencode_native" "$opencode_exe" 2>/dev/null || cp "$opencode_native" "$opencode_exe"; then
-      chmod +x "$opencode_exe"
-      installer_success "opencode native binary installed"
-    else
-      installer_warn "opencode binary fix failed — run: mise reinstall npm:opencode-ai"
-    fi
-  fi
-fi

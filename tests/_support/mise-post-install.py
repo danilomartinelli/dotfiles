@@ -11,30 +11,17 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# These command adapters keep real link/copy/mode effects inside the fixture.
-# The native payload is textual so the file probe needs no host architecture.
-REPAIR_COMMAND = '''import json
+# Stands in for the Node that runs Claude Code's package installer, recording
+# the call and printing what that installer prints.
+NODE_COMMAND = '''import json
 import os
-from pathlib import Path
-import subprocess
 import sys
 
-command = Path(sys.argv[0]).name
 with open(os.environ["EVENTS"], "a") as stream:
-    stream.write(json.dumps([command, *sys.argv[1:]]) + "\\n")
-status = int(os.environ.get("FAIL_" + command.upper(), "0"))
-if command == "node":
-    print("package installer output")
-    print("package installer diagnostic", file=sys.stderr)
-    sys.exit(status)
-if status:
-    print("fixture " + command + " failure", file=sys.stderr)
-    sys.exit(status)
-if command == "file":
-    payload = Path(sys.argv[1]).read_text()
-    print("Mach-O 64-bit executable arm64" if payload == "native payload\\n" else "ASCII text")
-else:
-    sys.exit(subprocess.run(["/bin/" + command, *sys.argv[1:]]).returncode)
+    stream.write(json.dumps(["node", *sys.argv[1:]]) + "\\n")
+print("package installer output")
+print("package installer diagnostic", file=sys.stderr)
+sys.exit(int(os.environ.get("FAIL_NODE", "0")))
 '''
 
 
@@ -73,8 +60,7 @@ class PostInstallTest(unittest.TestCase):
             "FAKE_MISE_TRACE": str(self.trace),
             "DOTFILES_ROOT": "/unrelated-checkout",
         }
-        for command in ("node", "file", "ln", "cp", "chmod"):
-            self.write_executable(self.bin / command, REPAIR_COMMAND)
+        self.write_executable(self.bin / "node", NODE_COMMAND)
 
     def write_executable(self, path, program):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -100,17 +86,6 @@ class PostInstallTest(unittest.TestCase):
         script.write_text("fixture package installer\n")
         self.environment["FAKE_MISE_CLAUDE_HOME"] = str(directory)
         return script
-
-    def opencode_package(self):
-        directory = self.root / "opencode package"
-        stub = directory / "lib/node_modules/opencode-ai/bin/opencode.exe"
-        native = directory / "lib/node_modules/opencode-darwin-arm64/bin/opencode"
-        for path, payload in ((stub, "stub payload\n"), (native, "native payload\n")):
-            path.parent.mkdir(parents=True)
-            path.write_text(payload)
-            path.chmod(0o644)
-        self.environment["FAKE_MISE_OPENCODE_HOME"] = str(directory)
-        return stub, native
 
     def formatter_package(self, versions):
         directory = self.root / "formatter package"
@@ -143,7 +118,6 @@ print((Path(__file__).resolve().parents[2] / "versions.json").read_text())
             ["mise", "prune", "--yes"],
             ["mise", "where", "pipx:mdformat"],
             ["mise", "where", "npm:@anthropic-ai/claude-code"],
-            ["mise", "where", "npm:opencode-ai"],
         ], self.commands())
         self.assertEqual("", result.stdout + result.stderr)
         self.assertFalse((self.root / "home/.config").exists())
@@ -154,10 +128,9 @@ print((Path(__file__).resolve().parents[2] / "versions.json").read_text())
             self.assertEqual(str(self.checkout / "mise/config.toml"), call["config"])
             self.assertEqual(str(self.checkout), call["cwd"])
 
-    def test_prune_precedes_formatter_refresh_and_agent_repairs(self):
+    def test_prune_precedes_formatter_refresh_and_the_claude_postinstall(self):
         self.formatter_package({"mdformat-gfm": "0.4.1"})
         script = self.claude_package()
-        stub, native = self.opencode_package()
         result = self.invoke()
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual({"mdformat-gfm": "1.0.0"}, json.loads(self.versions.read_text()))
@@ -166,10 +139,7 @@ print((Path(__file__).resolve().parents[2] / "versions.json").read_text())
                         commands.index(["mise", "install", "--force", "pipx:mdformat"]))
         self.assertLess(commands.index(["mise", "install", "--force", "pipx:mdformat"]),
                         commands.index(["node", str(script)]))
-        self.assertLess(commands.index(["node", str(script)]),
-                        commands.index(["ln", "-f", str(native), str(stub)]))
         self.assertEqual(self.original_lock, self.lock.read_bytes())
-        self.assertTrue(stub.samefile(native))
         self.assertEqual("", result.stderr)
 
     def test_matching_formatter_pins_need_no_refresh(self):
@@ -191,10 +161,9 @@ print((Path(__file__).resolve().parents[2] / "versions.json").read_text())
         self.assertEqual(1, result.returncode)
         self.assertIn("still differ", result.stderr)
 
-    def test_formatter_failures_stop_before_native_repairs(self):
+    def test_formatter_failures_stop_before_the_claude_postinstall(self):
         self.formatter_package({"mdformat-gfm": "0.4.1"})
         self.claude_package()
-        stub, _ = self.opencode_package()
         cases = (
             ({"FAIL_PYTHON_INSPECTION": "7"}, "could not inspect"),
             ({"FAIL_MISE_INSTALL": "1"}, "Mise formatter reconciliation failed"),
@@ -207,22 +176,19 @@ print((Path(__file__).resolve().parents[2] / "versions.json").read_text())
                 self.assertIn(diagnostic, result.stderr)
                 self.assertIn("Failed to reconcile Mise formatter plugins", result.stderr)
                 self.assertFalse(any(call[0] == "node" for call in self.commands()))
-                self.assertEqual("stub payload\n", stub.read_text())
 
-    def test_prune_failure_still_allows_native_repairs(self):
-        stub, native = self.opencode_package()
+    def test_prune_failure_still_allows_the_claude_postinstall(self):
+        script = self.claude_package()
         result = self.invoke(FAIL_MISE_PRUNE="7")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("", result.stderr)
-        self.assertTrue(stub.samefile(native))
+        self.assertIn(["node", str(script)], self.commands())
 
     def test_lookup_errors_skip_present_packages(self):
         self.claude_package()
-        stub, _ = self.opencode_package()
         result = self.invoke(FAIL_MISE_WHERE="7")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("", result.stdout + result.stderr)
-        self.assertEqual("stub payload\n", stub.read_text())
         self.assertFalse(any(call[0] == "node" for call in self.commands()))
 
     def test_claude_package_installer_runs_again_and_hides_its_output(self):
@@ -235,97 +201,20 @@ print((Path(__file__).resolve().parents[2] / "versions.json").read_text())
             self.assertNotIn("package installer output", result.stdout)
             self.assertEqual("", result.stderr)
 
-    def test_missing_claude_installer_still_reaches_opencode(self):
+    def test_missing_claude_installer_skips_its_step(self):
         self.claude_package().unlink()
-        stub, native = self.opencode_package()
         result = self.invoke()
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertFalse(any(call[0] == "node" for call in self.commands()))
-        self.assertTrue(stub.samefile(native))
+        self.assertEqual("", result.stdout + result.stderr)
 
-    def test_claude_failure_warns_and_still_repairs_opencode(self):
+    def test_claude_failure_warns_without_failing_the_run(self):
         script = self.claude_package()
-        stub, native = self.opencode_package()
         result = self.invoke(FAIL_NODE="7")
         self.assertEqual(0, result.returncode)
         self.assertIn(f"claude postinstall failed — run manually: node {script}", result.stderr)
         self.assertNotIn("package installer diagnostic", result.stderr)
         self.assertNotIn("claude native binary installed", result.stdout)
-        self.assertTrue(stub.samefile(native))
-
-    def test_opencode_repair_links_native_payload_and_skips_a_repeat(self):
-        stub, native = self.opencode_package()
-        result = self.invoke()
-        self.assertEqual(0, result.returncode, result.stderr)
-        self.assertTrue(stub.samefile(native))
-        self.assertTrue(stub.stat().st_mode & 0o111)
-        self.assertIn("opencode native binary installed", result.stdout)
-        result = self.invoke()
-        self.assertEqual(0, result.returncode, result.stderr)
-        self.assertFalse(any(call[0] in ("ln", "cp", "chmod") for call in self.commands()))
-        self.assertNotIn("opencode native binary installed", result.stdout)
-
-    def test_opencode_copies_when_a_hard_link_fails(self):
-        stub, native = self.opencode_package()
-        result = self.invoke(FAIL_LN="7")
-        self.assertEqual(0, result.returncode, result.stderr)
-        self.assertFalse(stub.samefile(native))
-        self.assertEqual(native.read_bytes(), stub.read_bytes())
-        self.assertTrue(stub.stat().st_mode & 0o111)
-        self.assertIn("opencode native binary installed", result.stdout)
-        self.assertEqual("", result.stderr)
-
-    def test_failed_link_and_copy_warn_without_claiming_success(self):
-        stub, _ = self.opencode_package()
-        result = self.invoke(FAIL_LN="7", FAIL_CP="8")
-        self.assertEqual(0, result.returncode)
-        self.assertIn("opencode binary fix failed — run: mise reinstall npm:opencode-ai", result.stderr)
-        self.assertIn("fixture cp failure", result.stderr)
-        self.assertNotIn("fixture ln failure", result.stderr)
-        self.assertNotIn("opencode native binary installed", result.stdout)
-        self.assertEqual("stub payload\n", stub.read_text())
-
-    def test_failed_chmod_is_fatal_after_linking_or_copying(self):
-        stub, native = self.opencode_package()
-        for link_status in ("0", "7"):
-            with self.subTest(link_status=link_status):
-                stub.unlink()
-                stub.write_text("stub payload\n")
-                result = self.invoke(FAIL_LN=link_status, FAIL_CHMOD="9")
-                self.assertEqual(9, result.returncode)
-                self.assertEqual(native.read_bytes(), stub.read_bytes())
-                self.assertIn("fixture chmod failure", result.stderr)
-                self.assertNotIn("opencode native binary installed", result.stdout)
-
-    def test_existing_native_destination_is_preserved_even_without_execute_permission(self):
-        stub, native = self.opencode_package()
-        stub.write_bytes(native.read_bytes())
-        result = self.invoke()
-        self.assertEqual(0, result.returncode, result.stderr)
-        self.assertFalse(stub.samefile(native))
-        self.assertFalse(stub.stat().st_mode & 0o111)
-        self.assertFalse(any(call[0] in ("ln", "cp", "chmod") for call in self.commands()))
-
-    def test_missing_opencode_file_skips_repair(self):
-        stub, native = self.opencode_package()
-        for missing in (stub, native):
-            with self.subTest(missing=missing):
-                contents = missing.read_bytes()
-                missing.unlink()
-                result = self.invoke()
-                self.assertEqual(0, result.returncode, result.stderr)
-                self.assertEqual("", result.stdout + result.stderr)
-                self.assertFalse(any(call[0] in ("ln", "cp", "chmod") for call in self.commands()))
-                self.assertFalse(missing.exists())
-                missing.write_bytes(contents)
-
-    def test_file_probe_failure_still_attempts_repair(self):
-        stub, native = self.opencode_package()
-        result = self.invoke(FAIL_FILE="7")
-        self.assertEqual(0, result.returncode)
-        self.assertIn("fixture file failure", result.stderr)
-        self.assertIn("opencode native binary installed", result.stdout)
-        self.assertTrue(stub.samefile(native))
 
 
 if __name__ == "__main__":

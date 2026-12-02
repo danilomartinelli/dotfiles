@@ -14,8 +14,9 @@
 # Claude Code is absent from the PostHog row because its PostHog plugin brings
 # the same server. Codex is absent from it because `codex mcp add` opens a
 # browser sign-in for that server and waits, which an installer cannot do; the
-# checklist names the command to run by hand. Argent is absent altogether: OpenCode 1 honours its timeout
-# only in a deprecated form this catalog does not render (opencode/README.md).
+# checklist names the command to run by hand. Argent is absent altogether: its
+# OpenCode entry needs a timeout and a disabled state, which this catalog does
+# not render (opencode/README.md).
 
 codegraph	local	codegraph serve --mcp	CODEGRAPH_TELEMETRY=0	claude,codex,opencode,zed
 context7	remote	https://mcp.context7.com/mcp	-	claude,codex,opencode,zed

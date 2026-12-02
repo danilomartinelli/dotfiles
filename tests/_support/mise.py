@@ -41,7 +41,6 @@ elif args[:1] == ["where"]:
     homes = {
         "pipx:mdformat": "FAKE_MISE_MDFORMAT_HOME",
         "npm:@anthropic-ai/claude-code": "FAKE_MISE_CLAUDE_HOME",
-        "npm:opencode-ai": "FAKE_MISE_OPENCODE_HOME",
     }
     directory = os.environ.get(homes.get(args[1], ""))
     if not directory:

@@ -32,7 +32,7 @@
       },
       "type": "custom",
       "command": "with-provider-keys",
-      "args": ["opencode", "--", "mise", "exec", "--", "opencode", "acp"]
+      "args": ["opencode", "--", "opencode", "acp"]
     },
     "cursor": {
       "type": "registry"
@@ -72,10 +72,6 @@
         {
           "requested": "/Users/danilomartinelli/.local/share/mise/installs/npm-anthropic-ai-claude-code",
           "resolved": "/Users/danilomartinelli/.local/share/mise/installs/npm-anthropic-ai-claude-code"
-        },
-        {
-          "requested": "/Users/danilomartinelli/.local/share/mise/installs/npm-opencode-ai",
-          "resolved": "/Users/danilomartinelli/.local/share/mise/installs/npm-opencode-ai"
         },
         {
           "requested": "/Users/danilomartinelli/.codex",
@@ -321,7 +317,7 @@
     // file away from the checked-in format. Both mdformat plugins matter — a
     // bare installation mangles YAML frontmatter and GFM tables — so the
     // Mise-declared one is reached through `mise exec` rather than trusting
-    // whatever PATH Zed inherits, matching agent_servers.opencode above.
+    // whatever PATH Zed inherits.
     "Markdown": {
       "prettier": { "allowed": false },
       "formatter": {
