@@ -12,7 +12,9 @@ cask_args appdir: '/Applications'
 
 # Third-party taps trusted by homebrew/_bundle.sh
 tap 'anomalyco/tap'                # Official OpenCode formula tap
+tap 'cameroncooke/axe'             # AXe iOS Simulator automation tap
 tap 'coollabsio/coolify-cli'        # Official Coolify CLI formula tap
+tap 'hashicorp/tap'                # Official HashiCorp formula tap
 tap 'psviderski/tap'                # Uncloud CLI
 tap 'vultr/vultr-cli'               # Official Vultr CLI formula tap
 
@@ -22,6 +24,7 @@ brew 'ansible'                      # Automation and configuration management
 brew 'atuin'                        # SQLite-backed shell history with optional sync
 brew 'aws-vault'                    # Keychain-backed AWS credentials and SSO sessions
 brew 'awscli'                       # AWS command-line interface
+brew 'cameroncooke/axe/axe'         # iOS Simulator accessibility and input automation (`axe`)
 brew 'bat'                          # Syntax-highlighting `cat` replacement
 brew 'bitwarden-cli'                # Bitwarden command-line client
 brew 'btop'                         # Process and resource monitor
@@ -57,11 +60,14 @@ brew 'kubernetes-cli'               # `kubectl`
 brew 'kustomize'                    # Kubernetes manifest customization
 brew 'vultr-cli'                    # Vultr and VKE command-line client
 brew 'lazygit'                      # Git terminal UI
+brew 'libpq'                        # PostgreSQL client tools (`psql`, `pg_dump`), on PATH through libpq/path.zsh
 brew 'mas'                          # Mac App Store CLI
 brew 'mise'                         # Runtime and tool version manager (successor to asdf)
 brew 'mkcert'                       # Locally trusted development certificates
 brew 'neovim'                       # Terminal editor
 brew 'nixfmt'                       # Nix formatter
+brew 'nmap'                         # Network discovery and port scanning
+brew 'ollama'                       # Local large language model runner
 brew 'anomalyco/tap/opencode-v2'    # OpenCode v2 coding agent CLI (`opencode`)
 brew 'pandoc'                       # Document converter
 brew 'ripgrep'                      # Fast recursive text search
@@ -72,6 +78,7 @@ brew 'stern'                        # Multi-pod Kubernetes log tailing
 brew 'tmux'                         # Terminal multiplexer
 brew 'psviderski/tap/uncloud'       # Uncloud deployment CLI (`uc`)
 brew 'usage'                        # Usage-spec support for CLI completions
+brew 'hashicorp/tap/vault'          # HashiCorp Vault secrets CLI
 brew 'watch'                        # Periodically rerun a command
 brew 'watchexec'                    # Rerun commands on file changes
 brew 'watchman'                     # Filesystem watcher
@@ -107,6 +114,7 @@ cask 'keyclu'                       # Discover and browse application shortcuts
 cask 'archiver-app'                 # Archive manager (open, compress, split files)
 cask 'caffeine'                     # Prevents the Mac from going to sleep
 cask 'thebrowsercompany-dia'        # Dia browser
+cask 'google-chrome'                # Google Chrome browser
 cask 'google-drive'                 # Google Drive with Finder (File Provider) integration
 cask 'grok-bot'                     # xAI assistant that works across apps and tools
 cask 'paste'                        # Clipboard history manager
@@ -119,12 +127,14 @@ cask 'figma'                        # Design tool
 cask 'spotify'                      # Music streaming service
 
 # Communication
+cask 'discord'                      # Voice, video and text chat
 cask 'readdle-spark'                # Email client with smart features
 cask 'slack'                        # Team communication and collaboration
 cask 'whatsapp'                     # Messaging application
 
 # Network and security
 cask 'bitwarden'                    # Password manager
+cask 'ngrok'                        # Secure tunnels to local services
 cask 'tailscale-app'                # Mesh VPN based on WireGuard
 cask 'yubico-authenticator'         # Authenticator for YubiKey security keys
 
