@@ -16,6 +16,48 @@
     },
     {
       "serverName": "supabase"
+    },
+    {
+      "serverName": "plugin:assistantlabs:assistantlabs"
+    },
+    {
+      "serverName": "plugin:product-management:amplitude"
+    },
+    {
+      "serverName": "plugin:product-management:amplitude-eu"
+    },
+    {
+      "serverName": "plugin:product-management:atlassian"
+    },
+    {
+      "serverName": "plugin:product-management:clickup"
+    },
+    {
+      "serverName": "plugin:product-management:figma"
+    },
+    {
+      "serverName": "plugin:product-management:fireflies"
+    },
+    {
+      "serverName": "plugin:product-management:intercom"
+    },
+    {
+      "serverName": "plugin:product-management:linear"
+    },
+    {
+      "serverName": "plugin:product-management:monday"
+    },
+    {
+      "serverName": "plugin:product-management:notion"
+    },
+    {
+      "serverName": "plugin:product-management:pendo"
+    },
+    {
+      "serverName": "plugin:product-management:similarweb"
+    },
+    {
+      "serverName": "plugin:product-management:slack"
     }
   ],
   "hooks": {
