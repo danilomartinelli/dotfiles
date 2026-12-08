@@ -2,7 +2,7 @@
   "env": {
     "DISABLE_UPDATES": "1"
   },
-  "model": "opus",
+  "model": "fable",
   "disableClaudeAiConnectors": true,
   "deniedMcpServers": [
     {
@@ -80,6 +80,16 @@
             "timeout": 3
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f '/Users/danilomartinelli/.claude/skills/impeccable/scripts/impeccable' ] || '/Users/danilomartinelli/.claude/skills/impeccable/scripts/impeccable' hook",
+            "timeout": 5,
+            "statusMessage": "Preparing build session"
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -93,6 +103,17 @@
             "statusMessage": "Checking UI changes"
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f '/Users/danilomartinelli/.claude/skills/impeccable/scripts/impeccable' ] || '/Users/danilomartinelli/.claude/skills/impeccable/scripts/impeccable' hook",
+            "timeout": 5,
+            "statusMessage": "Checking UI changes"
+          }
+        ]
       }
     ],
     "Stop": [
@@ -101,6 +122,16 @@
           {
             "type": "command",
             "command": "[ ! -x \"$HOME/.claude/impeccable-hook.sh\" ] || \"$HOME/.claude/impeccable-hook.sh\"",
+            "timeout": 30,
+            "statusMessage": "Design deep pass"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f '/Users/danilomartinelli/.claude/skills/impeccable/scripts/impeccable' ] || '/Users/danilomartinelli/.claude/skills/impeccable/scripts/impeccable' hook",
             "timeout": 30,
             "statusMessage": "Design deep pass"
           }
@@ -171,7 +202,7 @@
   },
   "modelSettings": {
     "claude-fable-5-2": {
-      "effortLevel": "medium"
+      "effortLevel": "high"
     },
     "claude-opus-5-5": {
       "effortLevel": "xhigh"
@@ -181,5 +212,6 @@
   "skipDangerousModePermissionPrompt": true,
   "theme": "dark",
   "inputNeededNotifEnabled": true,
-  "agentPushNotifEnabled": true
+  "agentPushNotifEnabled": true,
+  "description": "Impeccable design detector: immediate-tier checks after Edit/Write on UI files, full-rule deep pass on Stop."
 }
