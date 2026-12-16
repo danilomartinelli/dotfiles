@@ -195,10 +195,10 @@ only credential-free files:
   `neovim/nvim-pack-lock.json` and `btop/btop.conf` are linked files their
   apps also write, as Zed's settings are. A diff in one may be the app's; keep or discard it
   deliberately rather than reverting it as noise.
-- Orca owns the hook entries that call `~/.orca/agent-hooks` in
-  `claude/settings.json` and `herdr/codex-hooks.json`, and rewrites them on
-  every install or update. Commit its changes to them; do not edit or remove
-  them by hand.
+- Orca owns the hook entries and the Claude Code `statusLine` that call
+  `~/.orca/agent-hooks` in `claude/settings.json` and
+  `herdr/codex-hooks.json`, and rewrites them on every install or update.
+  Commit its changes to them; do not edit or remove them by hand.
 - Codex's `config.toml` stays machine-local: it records project trust and
   plugin state.
 - `agents/install.sh` links `agents/instructions.md` into every agent's own
