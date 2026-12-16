@@ -18,3 +18,7 @@ Brewfile.lock.json
 
 # Dump files
 *.dump
+
+# Orca keeps the previous copy of an agent hook file it rewrites as
+# <file>.bak next to it, which for a linked file is inside this checkout.
+*.bak
