@@ -297,17 +297,19 @@ test_cursor_cli_starts_on_the_static_channel() {
     || scenario_fail 'a new Cursor CLI config must use the static channel'
 }
 
-test_cursor_cli_config_that_is_not_json_is_left_alone() {
-  local fixture config
+test_a_cursor_cli_config_that_is_not_a_json_object_is_left_alone() {
+  local fixture config content
   fixture=$(installer_fixture)
   config=$fixture/home/.cursor/cli-config.json
   scenario_write_executable "$fixture/fake-bin/cursor-agent" <<<'#!/bin/sh'
   mkdir -p "$fixture/home/.cursor"
-  printf 'not json\n' >"$config"
-  invoke_topic "$fixture" cursor
+  for content in 'not json' '[1]' ''; do
+    printf '%s' "$content" >"$config"
+    invoke_topic "$fixture" cursor
 
-  assert_equal 'not json' "$(cat "$config")" 'Cursor CLI config'
-  assert_contains "$fixture/stderr.log" 'not valid JSON'
+    assert_equal "$content" "$(cat "$config")" 'Cursor CLI config'
+    assert_contains "$fixture/stderr.log" 'not a JSON object'
+  done
 }
 
 # Herdr's default Cursor command is `agent`, the name Grok Build also installs.
@@ -374,8 +376,8 @@ scenario_run 'the Cursor CLI leaves its version to Homebrew' \
   test_cursor_cli_leaves_its_version_to_homebrew
 scenario_run 'the Cursor CLI starts on the static channel' \
   test_cursor_cli_starts_on_the_static_channel
-scenario_run 'a Cursor CLI config that is not JSON is left alone' \
-  test_cursor_cli_config_that_is_not_json_is_left_alone
+scenario_run 'a Cursor CLI config that is not a JSON object is left alone' \
+  test_a_cursor_cli_config_that_is_not_a_json_object_is_left_alone
 scenario_run 'Herdr starts Cursor by its own name and reports nothing' \
   test_herdr_starts_cursor_by_its_own_name_and_reports_nothing
 scenario_run 'Herdr starts Claude Code and Codex without approval prompts' \

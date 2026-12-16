@@ -53,7 +53,10 @@ reported, the one change an unattended run makes, because it restores software
 already installed rather than selecting a release. Other linkage findings,
 such as a library a formula uses without declaring it, leave the keg working
 and are ignored. A failed check is reported as unavailable and never blocks the
-run.
+run. `linkage` is a Homebrew developer command, and the first one run turns
+Homebrew's developer mode on for good, moving `brew update` from release tags
+to HEAD; the check tells Homebrew that a developer command already ran, which
+it honours for that one process.
 
 ## Source publication
 

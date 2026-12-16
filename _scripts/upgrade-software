@@ -169,10 +169,15 @@ class Homebrew:
     def broken_kegs(self):
         # `brew linkage --test` also fails on findings that leave every library
         # resolvable, such as an undeclared dependency; only these two sections
-        # mean a keg's own libraries no longer load.
+        # mean a keg's own libraries no longer load. `linkage` is a developer
+        # command, and the first one Homebrew sees switches it to developer
+        # mode for good, which makes `brew update` follow HEAD instead of
+        # release tags. Homebrew skips that switch when this run claims a
+        # developer command already ran, and the claim ends with the process.
         output = run(
             self.commands, [self.brew, "linkage", "--test"],
-            cwd=self.root, env=self.env, statuses=(0, 1),
+            cwd=self.root, env={**self.env, "HOMEBREW_DEV_CMD_RUN": "1"},
+            statuses=(0, 1),
         )
         broken, keg = [], None
         for line in output.splitlines():

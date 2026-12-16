@@ -26,12 +26,14 @@ if [ ! -e "$config" ]; then
   installer_item "set the Cursor CLI update channel to static"
 elif [ "$(jq -r '.channel // empty' "$config" 2>/dev/null)" = static ]; then
   installer_note "Cursor CLI update channel already static"
-elif updated=$(jq '.channel = "static"' "$config" 2>/dev/null); then
+# -e fails on an empty file, which yields no result at all.
+elif updated=$(jq -e 'if type == "object" then .channel = "static"
+    else error("not an object") end' "$config" 2>/dev/null); then
   # Rewritten in place, so the file keeps its mode.
   printf '%s\n' "$updated" >"$config"
   installer_item "set the Cursor CLI update channel to static"
 else
-  installer_warn "$config is not valid JSON; leaving the Cursor CLI channel alone"
+  installer_warn "$config is not a JSON object; leaving the Cursor CLI channel alone"
 fi
 
 # A copy the updater installed before the channel was set keeps shadowing the
