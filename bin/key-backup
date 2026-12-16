@@ -15,6 +15,7 @@
 #   $ export BW_SESSION=$(bw unlock --raw)
 #   $ key-backup               # every key that exists
 #   $ key-backup age-default   # one key
+#   $ key-backup ssh/coolify   # ~/.ssh/coolify, a key no name covers
 
 set -eu
 
@@ -36,6 +37,7 @@ Store each key that exists on this Mac, or the named keys, in Bitwarden as the
 secure note $key_vault_prefix<key>. A note already there is replaced.
 
 Keys: $key_vault_names
+      $key_vault_other_ssh
 
 Requires an unlocked vault:
   export BW_SESSION=\$(bw unlock --raw)
@@ -48,8 +50,8 @@ key_vault_check_names "$program_name" usage "$@"
 explicit=true
 if [ "$#" -eq 0 ]; then
   explicit=false
-  # shellcheck disable=SC2086 # One key name per word.
-  set -- $key_vault_names
+  # shellcheck disable=SC2046,SC2086 # One key name per word; names hold no spaces.
+  set -- $key_vault_names $(key_vault_other_ssh_keys)
 fi
 
 key_vault_open "$program_name"
@@ -73,6 +75,14 @@ for name in "$@"; do
     fi
     continue
   fi
+  case $name in
+    ssh/*)
+      key_vault_is_private_key "$key_vault_private" || {
+        echo "$program_name: $key_vault_private is not a private key" >&2
+        exit 1
+      }
+      ;;
+  esac
 
   public=
   [ ! -f "$key_vault_public" ] || public=$(cat "$key_vault_public")

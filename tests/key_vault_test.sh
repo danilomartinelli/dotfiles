@@ -187,6 +187,75 @@ test_restore_reports_a_key_with_no_backup() {
   assert_contains "$fixture/stderr.log" 'no note named dotfiles/keys/age-work'
 }
 
+# Usage: write_other_ssh_keys <home>: a key a service handed out, and the files
+# SSH itself keeps beside it, which are never keys.
+write_other_ssh_keys() {
+  mkdir -p "$1/.ssh"
+  printf '%s\n' '-----BEGIN OPENSSH PRIVATE KEY-----' 'fixture-service-private' \
+    '-----END OPENSSH PRIVATE KEY-----' >"$1/.ssh/service"
+  printf 'ssh-ed25519 AAAAservice service\n' >"$1/.ssh/service.pub"
+  printf 'Host *\n' >"$1/.ssh/config_local"
+  printf 'example.test ssh-ed25519 AAAAhost\n' >"$1/.ssh/known_hosts"
+  printf 'not a key\n' >"$1/.ssh/notes"
+  ln -s service "$1/.ssh/service-link"
+}
+
+test_backup_stores_every_other_ssh_key_and_nothing_else() {
+  local fixture log
+  fixture=$(new_fixture)
+  write_keys "$fixture/home"
+  write_other_ssh_keys "$fixture/home"
+  run_key_command "$fixture" "$BACKUP"
+
+  jq -e 'map(.name) == ["dotfiles/keys/ssh-default", "dotfiles/keys/age-default",
+      "dotfiles/keys/ssh/service"]
+    and (.[2].notes | contains("fixture-service-private"))
+    and .[2].fields[0].value == "ssh-ed25519 AAAAservice service"' "$fixture/vault" >/dev/null \
+    || scenario_fail 'the vault does not hold exactly the named key and the service key'
+  for log in events.log stdout.log stderr.log; do
+    assert_not_contains "$fixture/$log" fixture-service-private
+  done
+
+  assert_fails_with_status 1 run_key_command "$fixture" "$BACKUP" -- ssh/notes
+  assert_contains "$fixture/stderr.log" 'is not a private key'
+}
+
+# The vault is the only list of the other keys a new Mac has.
+test_restore_returns_other_ssh_keys_and_never_overwrites_one() {
+  local fixture
+  fixture=$(new_fixture)
+  write_other_ssh_keys "$fixture/home"
+  run_key_command "$fixture" "$BACKUP"
+  mv "$fixture/home" "$fixture/old-home"
+  mkdir "$fixture/home"
+  run_key_command "$fixture" "$RESTORE"
+
+  assert_equal "$(cat "$fixture/old-home/.ssh/service")" \
+    "$(cat "$fixture/home/.ssh/service")" 'service private key'
+  assert_equal 'ssh-ed25519 AAAAservice service' \
+    "$(cat "$fixture/home/.ssh/service.pub")" 'service public key'
+  assert_mode "$fixture/home/.ssh/service" 600
+  assert_contains "$fixture/stdout.log" 'ssh/service restored'
+
+  printf 'the key this Mac already has\n' >"$fixture/home/.ssh/service"
+  run_key_command "$fixture" "$RESTORE"
+  assert_contains "$fixture/stdout.log" 'ssh/service already exists; left alone'
+  assert_equal 'the key this Mac already has' "$(cat "$fixture/home/.ssh/service")" \
+    'existing service key'
+  assert_fails_with_status 1 run_key_command "$fixture" "$RESTORE" -- ssh/service
+  assert_contains "$fixture/stderr.log" 'refusing to overwrite existing key material'
+}
+
+test_restore_leaves_a_note_that_names_no_ssh_key_alone() {
+  local fixture
+  fixture=$(new_fixture)
+  printf '[{"name": "dotfiles/keys/ssh/config", "notes": "Host *"}]\n' >"$fixture/vault"
+  run_key_command "$fixture" "$RESTORE"
+
+  assert_contains "$fixture/stdout.log" 'dotfiles/keys/ssh/config names no key'
+  [ ! -e "$fixture/home/.ssh/config" ] || scenario_fail 'a note overwrote the SSH config'
+}
+
 test_both_commands_reject_an_unknown_key() {
   local fixture
   fixture=$(new_fixture)
@@ -194,6 +263,12 @@ test_both_commands_reject_an_unknown_key() {
   assert_fails_with_status 2 run_key_command "$fixture" "$BACKUP" -- gpg-default
   assert_fails_with_status 2 run_key_command "$fixture" "$RESTORE" -- ../../etc/passwd
   assert_contains "$fixture/stderr.log" 'unknown key: ../../etc/passwd'
+  local name
+  for name in ssh/../config ssh/ ssh/.hidden ssh/id_ed25519 ssh/service.pub \
+    ssh/config ssh/known_hosts ssh/authorized_keys; do
+    assert_fails_with_status 2 run_key_command "$fixture" "$BACKUP" -- "$name"
+    assert_contains "$fixture/stderr.log" "unknown key: $name"
+  done
   assert_empty "$fixture/events.log"
 }
 
@@ -211,6 +286,12 @@ scenario_run 'restore never overwrites a key' \
   test_restore_never_overwrites_a_key
 scenario_run 'restore reports a key with no backup' \
   test_restore_reports_a_key_with_no_backup
+scenario_run 'backup stores every other SSH key and nothing else' \
+  test_backup_stores_every_other_ssh_key_and_nothing_else
+scenario_run 'restore returns other SSH keys and never overwrites one' \
+  test_restore_returns_other_ssh_keys_and_never_overwrites_one
+scenario_run 'restore leaves a note that names no SSH key alone' \
+  test_restore_leaves_a_note_that_names_no_ssh_key_alone
 scenario_run 'both commands reject an unknown key' \
   test_both_commands_reject_an_unknown_key
 

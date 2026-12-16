@@ -228,6 +228,28 @@ test_opencode_is_started_through_the_command_everywhere() {
   fi
 }
 
+# Each shell function starts its tool through the command with the tool's own
+# store, and passes its arguments through untouched.
+test_each_wrapper_starts_its_tool_with_its_own_store() {
+  local fixture topic tool command
+  fixture=$(new_fixture)
+  scenario_write_executable "$fixture/fake-bin/with-provider-keys" <<'EOF'
+#!/bin/sh
+printf '%s|' "$@"
+printf '\n'
+EOF
+  while IFS=' ' read -r topic tool command; do
+    # shellcheck disable=SC2016 # The child zsh expands these.
+    fixture_run "$fixture" WRAPPER="$REPOSITORY_ROOT/$topic/provider-keys.zsh" \
+      COMMAND="$command" -- zsh -fc 'source "$WRAPPER" && "$COMMAND" "two words" --flag'
+    assert_contains "$fixture/stdout.log" "$tool|--|$command|two words|--flag|"
+  done <<'EOF'
+opencode opencode opencode
+grok grok grok
+vultr vultr vultr-cli
+EOF
+}
+
 # `use sops` as an .envrc calls it, with direnv's own helpers stood in for.
 # Usage: use_sops_in <fixture> [file]
 use_sops_in() {
@@ -297,6 +319,8 @@ scenario_run "the command's exit status is the caller's" \
   test_the_command_exit_status_is_the_callers
 scenario_run 'OpenCode is started through the command everywhere' \
   test_opencode_is_started_through_the_command_everywhere
+scenario_run 'each wrapper starts its tool with its own store' \
+  test_each_wrapper_starts_its_tool_with_its_own_store
 scenario_run 'use sops loads the project file and watches it' \
   test_use_sops_loads_the_project_file_and_watches_it
 scenario_run 'use sops reports a missing or unreadable file' \

@@ -4,9 +4,11 @@
 # What key-backup and key-restore agree on: which keys there are, where each
 # lives on this Mac and in Bitwarden, and that the vault must be unlocked.
 #
-# The keys are exactly the ones ssh-key-create and sops-key-create can create,
-# under the names below. Each is one secure note, dotfiles/keys/<name>, whose
-# text is the private key and whose `public` field is its public half.
+# The named keys are exactly the ones ssh-key-create and sops-key-create can
+# create, under the names below. Any other SSH private key in ~/.ssh, such as
+# one a service handed out, is the key ssh/<file>. Each is one secure note,
+# dotfiles/keys/<name>, whose text is the private key and whose `public` field
+# is its public half.
 #
 # Sourced after _scripts/key-provisioning.sh, whose guards both commands use.
 # Every variable here carries the _kv_ prefix or the key_vault_ one, for the
@@ -14,6 +16,7 @@
 
 key_vault_prefix=dotfiles/keys/
 key_vault_names='ssh-default ssh-personal ssh-work age-default age-personal age-work'
+key_vault_other_ssh='ssh/<file>, any other SSH private key in ~/.ssh'
 
 # Set key_vault_private and key_vault_public for a key name, or return 1 for a
 # name that is not one of the keys.
@@ -38,9 +41,43 @@ key_vault_paths() {
       key_vault_public=$HOME/.config/sops/age/recipient_work.txt
       return 0
       ;;
+    ssh/*)
+      # One plain file directly in ~/.ssh. A named key keeps its own name, and
+      # what SSH itself keeps there is never a key.
+      _kv_file=${1#ssh/}
+      case $_kv_file in
+        '' | [!A-Za-z0-9]* | *[!A-Za-z0-9._-]* | *.pub) return 1 ;;
+        id_ed25519 | id_ed25519_personal | id_ed25519_work) return 1 ;;
+        config* | known_hosts* | authorized_keys* | environment*) return 1 ;;
+      esac
+      key_vault_private=$HOME/.ssh/$_kv_file
+      ;;
     *) return 1 ;;
   esac
   key_vault_public=$key_vault_private.pub
+}
+
+# Succeed when a file holds a private key, judged by its first line alone, so
+# no key material is read.
+# Usage: key_vault_is_private_key <path>
+key_vault_is_private_key() {
+  [ -f "$1" ] && [ ! -L "$1" ] || return 1
+  case $(head -n 1 -- "$1" 2>/dev/null) in
+    '-----BEGIN '*'PRIVATE KEY-----') return 0 ;;
+  esac
+  return 1
+}
+
+# Print ssh/<file> for each SSH private key in ~/.ssh that no named key covers,
+# one per line.
+# Usage: key_vault_other_ssh_keys
+key_vault_other_ssh_keys() {
+  for _kv_path in "$HOME"/.ssh/*; do
+    _kv_name=ssh/${_kv_path##*/}
+    key_vault_paths "$_kv_name" || continue
+    key_vault_is_private_key "$_kv_path" || continue
+    printf '%s\n' "$_kv_name"
+  done
 }
 
 # Stop unless every named key is one of the keys.

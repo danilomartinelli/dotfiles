@@ -15,6 +15,7 @@
 #   $ export BW_SESSION=$(bw unlock --raw)
 #   $ key-restore               # every backed-up key this Mac lacks
 #   $ key-restore age-default   # one key
+#   $ key-restore ssh/coolify   # ~/.ssh/coolify
 
 set -eu
 
@@ -37,6 +38,7 @@ this Mac lacks, or the named keys. A key that already exists is never
 overwritten: naming one is refused, and without names it is left alone.
 
 Keys: $key_vault_names
+      $key_vault_other_ssh
 
 Requires an unlocked vault:
   export BW_SESSION=\$(bw unlock --raw)
@@ -67,6 +69,23 @@ items=$(bw list items --search "$key_vault_prefix") || {
   echo "$program_name: could not list the vault" >&2
   exit 1
 }
+
+# Without names, the other SSH keys are the ones the vault holds: a new Mac has
+# no list of them but the backup itself.
+if [ "$explicit" = false ]; then
+  other_ssh=$(printf '%s\n' "$items" | jq -r --arg prefix "${key_vault_prefix}ssh/" \
+    '.[] | select(.name | startswith($prefix)) | .name[($prefix | length):]')
+  while IFS= read -r file; do
+    [ -n "$file" ] || continue
+    if key_vault_paths "ssh/$file"; then
+      set -- "$@" "ssh/$file"
+    else
+      echo "  → ${key_vault_prefix}ssh/$file names no key this command writes; left alone"
+    fi
+  done <<EOF
+$other_ssh
+EOF
+fi
 
 # Print one field of a key's note; nothing when the note or field is absent.
 # Usage: note_field <name> <jq expression over the item>
