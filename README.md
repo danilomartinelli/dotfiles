@@ -790,8 +790,13 @@ provider-keys-sync
 identity, and prints key names, never values. Run it on a new Mac and after
 changing a note. `with-provider-keys <tool> -- <command>` then decrypts that
 store into the environment of that one command; without a store it runs the
-command without keys and says so. `opencode` is a shell function that starts
-OpenCode this way, and Zed starts its OpenCode agent through the same command.
+command without keys and says so. Three shell functions start their tool this
+way, each with the store of the same name: `opencode` (the `opencode` store,
+also used by Zed's OpenCode agent), `grok` (the `grok` store, whose
+`GITHUB_PERSONAL_ACCESS_TOKEN` authenticates the GitHub MCP server of Grok's
+plugins) and `vultr-cli` (the `vultr` store, `VULTR_API_KEY`). A tool with a
+credential store of its own, such as `gh auth login` or OMP's `/login`, keeps
+its key there instead.
 
 `sops/install.sh` derives a missing `recipient.txt` from the default identity,
 which is what `SOPS_AGE_RECIPIENTS` is read from.
@@ -801,8 +806,12 @@ loses every secret encrypted to it. `key-backup` stores each identity that
 `ssh-key-create` and `sops-key-create` can create (`ssh-default`,
 `ssh-personal`, `ssh-work`, `age-default`, `age-personal`, `age-work`) in
 Bitwarden as the secure note `dotfiles/keys/<key>`, replacing a note already
-there. On a new Mac, `key-restore` writes back each backed-up key that Mac
-lacks, before any key is created there. It never overwrites a key: naming one
+there. Every other SSH private key directly in `~/.ssh`, such as one a service
+handed out, is backed up as `ssh/<file>` in the note `dotfiles/keys/ssh/<file>`;
+a file counts as a key when its first line is a private-key header, and the
+files SSH itself keeps there never do. On a new Mac, `key-restore` writes back
+each backed-up key that Mac lacks, the `ssh/<file>` notes included, before any
+key is created there. It never overwrites a key: naming one
 that exists is refused, and without names an existing key is left alone. Both
 need the unlocked vault, print no key material, and are never run by an
 installer.
