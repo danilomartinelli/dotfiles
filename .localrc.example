@@ -56,11 +56,10 @@
 #    `use sops`. direnv puts it in the environment only inside that directory.
 #
 # 2. A provider key belongs to an account and a tool needs it wherever it
-#    runs, such as OpenCode's model providers. Keep it in Bitwarden, in a
-#    secure note named `dotfiles/provider-keys/<tool>` holding KEY=value lines,
-#    and run `provider-keys-sync`. `with-provider-keys <tool> -- <command>`
-#    then gives the keys to that one command; `opencode` already starts that
-#    way.
+#    runs, such as the Vultr API key. Keep it in Bitwarden, in a secure note
+#    named `dotfiles/provider-keys/<tool>` holding KEY=value lines, and run
+#    `provider-keys-sync`. `with-provider-keys <tool> -- <command>` then gives
+#    the keys to that one command; `vultr-cli` already starts that way.
 #
 # README.md, "Secrets", describes both, and `key-backup`, which keeps the age
 # identity that encrypts them somewhere safe.

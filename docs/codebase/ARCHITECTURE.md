@@ -124,8 +124,8 @@ catalog-file reader rule.
 - **Shared helpers have broad reach:** a change to linking, preamble, catalogs,
   or setup affects many topics. Their fixture suites and the complete test runner
   are the validation boundary prescribed by `CODING_STANDARDS.md`.
-- **Tracked settings are writable by their consumers:** Zed and several coding
-  agents can change a linked file, producing a real source diff. Inspect it
+- **Tracked settings are writable by their consumers:** Zed, omp and Orca's
+  pstack plugin can change a linked file, producing a real source diff. Inspect it
   rather than automatically discarding it (`AGENTS.md`).
 - **External program semantics remain external:** package installation, app
   authentication and device operation are exercised through controlled stubs,

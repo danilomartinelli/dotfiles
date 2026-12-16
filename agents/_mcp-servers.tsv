@@ -1,23 +1,16 @@
 # MCP servers, one row per server, consumed by _scripts/mcp-servers and checked
-# by agents/_mcp-servers-rules.sh. This is the one declaration: the tracked Zed
-# and OpenCode files are rendered from it and hold nothing else, and Claude
-# Code and Codex, whose configuration is machine-local, receive it through
-# their own CLIs (docs/adr/0008-declare-mcp-servers-once.md).
-# Columns: name, transport, target, environment, agents
+# by agents/_mcp-servers-rules.sh. This is the one declaration: the tracked
+# omp/mcp.json is rendered from it and holds nothing else
+# (docs/adr/0008-declare-mcp-servers-once.md).
+# Columns: name, transport, target, environment
 #
 # transport is "remote" (target is an https URL) or "local" (target is the
 # command line that starts a stdio server). environment is "-" or
 # space-separated KEY=value pairs for a local server; no value here is ever a
-# credential. agents is a comma-separated subset of claude, codex, opencode
-# and zed.
+# credential.
 #
-# Claude Code is absent from the PostHog row because its PostHog plugin brings
-# the same server. Codex is absent from it because `codex mcp add` opens a
-# browser sign-in for that server and waits, which an installer cannot do; the
-# checklist names the command to run by hand. Argent is absent altogether: its
-# OpenCode entry needs a timeout and a disabled state, which this catalog does
-# not render (opencode/README.md).
+# Orca gives the omp sessions it starts its own MCP servers, kept in Orca's
+# settings; this catalog serves omp started anywhere else (orca/README.md).
 
-codegraph	local	codegraph serve --mcp	CODEGRAPH_TELEMETRY=0	claude,codex,opencode,zed
-context7	remote	https://mcp.context7.com/mcp	-	claude,codex,opencode,zed
-posthog	remote	https://mcp.posthog.com/mcp	-	opencode,zed
+codegraph	local	codegraph serve --mcp	CODEGRAPH_TELEMETRY=0
+context7	remote	https://mcp.context7.com/mcp	-

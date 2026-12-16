@@ -59,9 +59,9 @@ selections.
 _Avoid_: Upgrade, lock regeneration
 
 **Post-install reconciliation**:
-The part of reconciliation after installation that aligns formatter plugins,
-removes unused tool versions, and repairs agent executables while retaining the
-owner's recorded version selections.
+The part of reconciliation after installation that aligns formatter plugins
+and removes unused tool versions while retaining the owner's recorded version
+selections.
 _Avoid_: Upgrade, package postinstall
 
 **Controlled upgrade**:

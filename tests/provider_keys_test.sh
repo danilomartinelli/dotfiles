@@ -34,7 +34,7 @@ new_fixture() {
 
   scenario_write_file "$fixture/vault.json" <<'EOF'
 [
-  {"name": "dotfiles/provider-keys/opencode",
+  {"name": "dotfiles/provider-keys/vultr",
    "notes": "# rotated monthly\nFIXTURE_ALPHA_KEY=value with spaces\nFIXTURE_BETA_KEY=a=b$HOME"},
   {"name": "dotfiles/provider-keys-archive", "notes": "IGNORED=1"},
   {"name": "unrelated", "notes": "IGNORED=1"}
@@ -93,11 +93,11 @@ test_syncing_writes_an_encrypted_private_store_per_noted_tool() {
   fixture=$(new_fixture)
   run_sync "$fixture"
 
-  assert_contains "$(store_of "$fixture" opencode)" 'sealed:FIXTURE_ALPHA_KEY=value with spaces'
-  assert_mode "$(store_of "$fixture" opencode)" 600
+  assert_contains "$(store_of "$fixture" vultr)" 'sealed:FIXTURE_ALPHA_KEY=value with spaces'
+  assert_mode "$(store_of "$fixture" vultr)" 600
   assert_mode "$fixture/home/.config/dotfiles/provider-keys" 700
   assert_contains "$fixture/events.log" 'recipient age1fixturerecipient,age1secondrecipient'
-  [ ! -e "$(store_of "$fixture" opencode).tmp" ] || scenario_fail 'a staging file was left behind'
+  [ ! -e "$(store_of "$fixture" vultr).tmp" ] || scenario_fail 'a staging file was left behind'
   [ "$(find "$fixture/home/.config/dotfiles/provider-keys" -type f | wc -l)" -eq 1 ] \
     || scenario_fail 'a note outside the prefix became a store'
 }
@@ -107,7 +107,7 @@ test_syncing_prints_key_names_and_never_values() {
   fixture=$(new_fixture)
   run_sync "$fixture"
 
-  assert_contains "$fixture/stdout.log" 'opencode: FIXTURE_ALPHA_KEY FIXTURE_BETA_KEY'
+  assert_contains "$fixture/stdout.log" 'vultr: FIXTURE_ALPHA_KEY FIXTURE_BETA_KEY'
   assert_not_contains "$fixture/stdout.log" 'value with spaces'
   assert_not_contains "$fixture/stderr.log" 'value with spaces'
 }
@@ -119,7 +119,7 @@ test_a_locked_vault_stops_the_sync_and_says_how_to_unlock_it() {
   assert_fails_with_status 1 run_sync "$fixture" FAKE_BW_STATUS=locked
   assert_contains "$fixture/stderr.log" 'the Bitwarden vault is locked'
   assert_contains "$fixture/stderr.log" 'bw unlock --raw'
-  [ ! -e "$(store_of "$fixture" opencode)" ] || scenario_fail 'a store was written from a locked vault'
+  [ ! -e "$(store_of "$fixture" vultr)" ] || scenario_fail 'a store was written from a locked vault'
 }
 
 test_a_tool_without_a_note_is_an_error() {
@@ -134,24 +134,24 @@ test_a_malformed_note_is_refused_without_quoting_it() {
   local fixture
   fixture=$(new_fixture)
   scenario_write_file "$fixture/vault.json" <<'EOF'
-[{"name": "dotfiles/provider-keys/opencode", "notes": "GOOD=1\nnot a pair hunter2"}]
+[{"name": "dotfiles/provider-keys/vultr", "notes": "GOOD=1\nnot a pair hunter2"}]
 EOF
 
   assert_fails_with_status 1 run_sync "$fixture"
-  assert_contains "$fixture/stderr.log" 'dotfiles/provider-keys/opencode line 2 is not KEY=value'
+  assert_contains "$fixture/stderr.log" 'dotfiles/provider-keys/vultr line 2 is not KEY=value'
   assert_not_contains "$fixture/stderr.log" hunter2
-  [ ! -e "$(store_of "$fixture" opencode)" ] || scenario_fail 'a malformed note was written'
+  [ ! -e "$(store_of "$fixture" vultr)" ] || scenario_fail 'a malformed note was written'
 }
 
 test_a_failed_encryption_keeps_the_previous_store() {
   local fixture
   fixture=$(new_fixture)
   run_sync "$fixture"
-  cp "$(store_of "$fixture" opencode)" "$fixture/before"
+  cp "$(store_of "$fixture" vultr)" "$fixture/before"
 
   assert_fails_with_status 1 run_sync "$fixture" FAIL_SOPS=1
-  assert_equal "$(cat "$fixture/before")" "$(cat "$(store_of "$fixture" opencode)")" 'store'
-  [ ! -e "$(store_of "$fixture" opencode).tmp" ] || scenario_fail 'a staging file was left behind'
+  assert_equal "$(cat "$fixture/before")" "$(cat "$(store_of "$fixture" vultr)")" 'store'
+  [ ! -e "$(store_of "$fixture" vultr).tmp" ] || scenario_fail 'a staging file was left behind'
 }
 
 test_a_missing_identity_names_the_command_that_creates_it() {
@@ -178,7 +178,7 @@ test_the_command_receives_the_keys_and_its_own_arguments() {
   fixture=$(new_fixture)
   write_probe "$fixture"
   run_sync "$fixture"
-  fixture_run "$fixture" -- "$WITH_KEYS" opencode -- probe 'two words' "it's"
+  fixture_run "$fixture" -- "$WITH_KEYS" vultr -- probe 'two words' "it's"
 
   # shellcheck disable=SC2016 # The value holds a literal $HOME on purpose.
   assert_contains "$fixture/stdout.log" \
@@ -189,10 +189,10 @@ test_a_tool_without_a_store_runs_without_keys() {
   local fixture
   fixture=$(new_fixture)
   write_probe "$fixture"
-  fixture_run "$fixture" -- "$WITH_KEYS" opencode -- probe a b
+  fixture_run "$fixture" -- "$WITH_KEYS" vultr -- probe a b
 
   assert_contains "$fixture/stdout.log" 'alpha=[unset] beta=[unset] first=[a] second=[b]'
-  assert_contains "$fixture/stderr.log" 'no provider keys for opencode'
+  assert_contains "$fixture/stderr.log" 'no provider keys for vultr'
 }
 
 test_an_unreadable_store_stops_the_command() {
@@ -202,7 +202,7 @@ test_an_unreadable_store_stops_the_command() {
   run_sync "$fixture"
 
   assert_fails_with_status 1 fixture_run "$fixture" FAIL_SOPS=1 \
-    -- "$WITH_KEYS" opencode -- probe a b
+    -- "$WITH_KEYS" vultr -- probe a b
   assert_empty "$fixture/stdout.log"
   assert_contains "$fixture/stderr.log" 'could not decrypt'
 }
@@ -212,17 +212,16 @@ test_the_command_exit_status_is_the_callers() {
   fixture=$(new_fixture)
   run_sync "$fixture"
 
-  assert_fails_with_status 7 fixture_run "$fixture" -- "$WITH_KEYS" opencode -- sh -c 'exit 7'
-  assert_fails_with_status 2 fixture_run "$fixture" -- "$WITH_KEYS" opencode probe
+  assert_fails_with_status 7 fixture_run "$fixture" -- "$WITH_KEYS" vultr -- sh -c 'exit 7'
+  assert_fails_with_status 2 fixture_run "$fixture" -- "$WITH_KEYS" vultr probe
   assert_fails_with_status 2 fixture_run "$fixture" -- "$WITH_KEYS" '../etc' -- probe
 }
 
-# No shell exports a provider key: OpenCode and Zed both start OpenCode through
-# the command, and the secret-free template no longer offers a place for one.
-test_opencode_is_started_through_the_command_everywhere() {
-  assert_contains "$REPOSITORY_ROOT/opencode/provider-keys.zsh" \
-    'with-provider-keys opencode -- opencode "$@"'
-  assert_contains "$REPOSITORY_ROOT/zed/settings.json" '"command": "with-provider-keys"'
+# No shell exports a provider key: vultr-cli starts through the command, and
+# the secret-free template no longer offers a place for one.
+test_vultr_cli_is_started_through_the_command() {
+  assert_contains "$REPOSITORY_ROOT/vultr/provider-keys.zsh" \
+    'with-provider-keys vultr -- vultr-cli "$@"'
   if grep -Eq '^#? *export [A-Z_]*(API_KEY|TOKEN)=' "$REPOSITORY_ROOT/.localrc.example"; then
     scenario_fail '.localrc.example still offers to export a credential'
   fi
@@ -244,8 +243,6 @@ EOF
       COMMAND="$command" -- zsh -fc 'source "$WRAPPER" && "$COMMAND" "two words" --flag'
     assert_contains "$fixture/stdout.log" "$tool|--|$command|two words|--flag|"
   done <<'EOF'
-opencode opencode opencode
-grok grok grok
 vultr vultr vultr-cli
 EOF
 }
@@ -317,8 +314,8 @@ scenario_run 'an unreadable store stops the command' \
   test_an_unreadable_store_stops_the_command
 scenario_run "the command's exit status is the caller's" \
   test_the_command_exit_status_is_the_callers
-scenario_run 'OpenCode is started through the command everywhere' \
-  test_opencode_is_started_through_the_command_everywhere
+scenario_run 'vultr-cli is started through the command' \
+  test_vultr_cli_is_started_through_the_command
 scenario_run 'each wrapper starts its tool with its own store' \
   test_each_wrapper_starts_its_tool_with_its_own_store
 scenario_run 'use sops loads the project file and watches it' \

@@ -5,10 +5,9 @@ are not kept here; Git history and the regression tests record them.
 
 ## 1) Top Risks
 
-| Severity                         | Concern                                                                                                                                        | Evidence                                                               | Impact                                                                                                        | Suggested action                                                             |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Medium, reproducibility boundary | Homebrew installations, hosted runner images, and transitive language-package dependencies are not fully frozen                                | `Brewfile`, `.gitignore`, `.github/workflows/ci.yml`, `mise/mise.lock` | New installations and transitive resolutions can still differ despite controlled upgrades and locked CI tools | Use the controlled-upgrade ADR and README boundaries when diagnosing drift   |
-| Low, compatibility               | `opencode/opencode.jsonc` keeps Argent's entry in a form its schema marks deprecated, because `mcp.servers` is rendered whole from the catalog | `opencode/opencode.jsonc`, `opencode/README.md`                        | An OpenCode release that stops reading that form would drop Argent's timeout without an error                 | Check `opencode debug config --standalone` after moving the OpenCode formula |
+| Severity                         | Concern                                                                                                         | Evidence                                                               | Impact                                                                                                        | Suggested action                                                           |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Medium, reproducibility boundary | Homebrew installations, hosted runner images, and transitive language-package dependencies are not fully frozen | `Brewfile`, `.gitignore`, `.github/workflows/ci.yml`, `mise/mise.lock` | New installations and transitive resolutions can still differ despite controlled upgrades and locked CI tools | Use the controlled-upgrade ADR and README boundaries when diagnosing drift |
 
 ## 2) Technical Debt
 
@@ -21,21 +20,20 @@ are not kept here; Git history and the regression tests record them.
 These are existing trust boundaries, not claims of exploitation or new
 vulnerabilities.
 
-| Risk                                               | Evidence                                                       | Current mitigation                                                                  | Gap                                                                                                                                                                               |
-| -------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Remote installer supply-chain trust                | `homebrew/install.sh`, `bin/nix-install`                       | HTTPS; Homebrew content sanity check; Nix installation is explicit                  | No pinned checksum or signature verification in these wrappers                                                                                                                    |
-| A dependency outside the declarations              | `herdr/install.sh`, `README.md`                                | Herdr installs `herdr-core` itself, on the owner's confirmation                     | Homebrew does not package it, so neither the Brewfile nor the upgrade picker sees its version                                                                                     |
-| Project configuration executes under trusted roots | `_scripts/trusted-roots`, `direnv/install.sh`, `mise/mise.zsh` | One explicit root declaration shared by both tools                                  | Every project placed under a trusted prefix inherits this policy                                                                                                                  |
-| User-state replacement during installation         | `_scripts/link-config`, `_scripts/key-provisioning.sh`         | Backups/preservation policies, dangerous-destination refusal, key-overwrite refusal | These guards do not replace correct caller destination selection                                                                                                                  |
-| Agent/editor authority is broad by declaration     | `zed/settings.json`, `herdr/programs.json`                     | Source is inspectable; secrets remain outside tracked configuration                 | `trust_all_worktrees`, broad sandbox permissions and agent modes are permissive settings; Herdr starts Claude Code and Codex with approval prompts off and, for Codex, no sandbox |
+| Risk                                               | Evidence                                                       | Current mitigation                                                                     | Gap                                                                                                                        |
+| -------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Remote installer supply-chain trust                | `homebrew/install.sh`, `bin/nix-install`                       | HTTPS; Homebrew content sanity check; Nix installation is explicit                     | No pinned checksum or signature verification in these wrappers                                                             |
+| An app that installs agent CLIs                    | `orca/install.sh`, `orca/README.md`                            | Orca updates only agent CLIs it finds, and the installer names a removed one on `PATH` | Orca's disabled-agents list, which stops it offering and wiring the removed agents, is set in Orca, not by this repository |
+| Project configuration executes under trusted roots | `_scripts/trusted-roots`, `direnv/install.sh`, `mise/mise.zsh` | One explicit root declaration shared by both tools                                     | Every project placed under a trusted prefix inherits this policy                                                           |
+| User-state replacement during installation         | `_scripts/link-config`, `_scripts/key-provisioning.sh`         | Backups/preservation policies, dangerous-destination refusal, key-overwrite refusal    | These guards do not replace correct caller destination selection                                                           |
+| Agent/editor authority is broad by declaration     | `zed/settings.json`, `orca/README.md`                          | Source is inspectable; secrets remain outside tracked configuration                    | `trust_all_worktrees` is permissive, and how freely omp runs commands is set in Orca and omp, outside this repository      |
 
 ## 4) Performance and Scaling Concerns
 
-| Concern                     | Evidence                                        | Scaling risk                                                      | Suggested improvement                                                              |
-| --------------------------- | ----------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Discovery on every shell    | `zsh/_startup.zsh`, `_scripts/topic-catalog`    | Classifier cost is startup cost                                   | Keep it at one `find` and one `sort`; a cache needs a freshness rule of its own    |
-| Ordered installer execution | `_scripts/setup`                                | Total setup time includes vendor operations executed sequentially | Preserve declared prerequisites; measure before considering concurrency            |
-| Vendor device-call timeouts | `opencode/opencode.jsonc`, `opencode/README.md` | Provider/device latency is outside fixture timing                 | Keep diagnosis at the documented CLI/device boundary; measure the actual operation |
+| Concern                     | Evidence                                     | Scaling risk                                                      | Suggested improvement                                                           |
+| --------------------------- | -------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Discovery on every shell    | `zsh/_startup.zsh`, `_scripts/topic-catalog` | Classifier cost is startup cost                                   | Keep it at one `find` and one `sort`; a cache needs a freshness rule of its own |
+| Ordered installer execution | `_scripts/setup`                             | Total setup time includes vendor operations executed sequentially | Preserve declared prerequisites; measure before considering concurrency         |
 
 Shell-startup and complete setup latency are not benchmarked.
 
@@ -49,8 +47,8 @@ Shell-startup and complete setup latency are not benchmarked.
 | `tests/setup_test.sh`, `_scripts/setup`          | Phase ordering and failure contracts                       | Use the setup fixtures and complete safe runner        |
 | Linked files their apps also write               | Both repository edits and application writes can affect it | Preserve unrelated app writes and run config checks    |
 
-The last row covers `zed/settings.json`, `claude/settings.json`,
-`herdr/settings.json`, `neovim/nvim-pack-lock.json` and `btop/btop.conf`.
+The last row covers `zed/settings.json`, `omp/config.yml`, `omp/mcp.json`,
+`orca/pstack-models.json`, `neovim/nvim-pack-lock.json` and `btop/btop.conf`.
 
 ## 6) Evidence
 

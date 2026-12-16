@@ -21,18 +21,14 @@ credential	-	sops-key-create default	age encryption key; SOPS_AGE_KEY_FILE point
 credential	-	key-backup	store the SSH and age identities in Bitwarden; on a new Mac run key-restore before creating any
 credential	-	gh auth login	GitHub CLI
 credential	-	gh ssh-key add ~/.ssh/id_ed25519.pub --type signing	register the signing key so GitHub shows commits as verified
-credential	-	cursor-agent login	Cursor subscription
-credential	-	grok login	xAI account for Grok Build
-credential	-	agy	Antigravity CLI; the first start opens the browser sign-in
+credential	-	omp login	sign omp in to its model providers
 credential	-	aws configure	AWS credentials
 credential	-	provider-keys-sync	provider keys from Bitwarden; unlock the vault first with export BW_SESSION=$(bw unlock --raw)
-credential	-	codex mcp add posthog --url https://mcp.posthog.com/mcp	PostHog MCP for Codex; signs in through the browser
-app	/Applications/Herdr.app	Herdr	accept the herdr-core install it offers; its settings come from $DOTFILES_ROOT/herdr
+app	/Applications/Orca.app	Orca	sign in; set OMP as the default agent and disable every other agent except Muse ($DOTFILES_ROOT/orca/README.md)
 app	/Applications/Google Drive.app	Google Drive	sign in and choose folders to sync
 app	/Applications/Bitwarden.app	Bitwarden	log in to unlock the vault
 app	/Applications/Bartender 7.app|/Applications/Bartender 6.app|/Applications/Bartender.app	Bartender	grant Screen Recording permission
 app	/Applications/Caffeine.app	Caffeine	click the coffee cup in the menu bar to activate
-app	/Applications/Claude.app	Claude	sign in; Claude Code on the desktop is its Code tab
 app	/Applications/CleanShot X.app	CleanShot X	grant Screen Recording + Accessibility permissions
 app	/Applications/Dia.app	Dia	set as default browser: defaultbrowser dia
 app	/Applications/Paste.app	Paste	grant Accessibility + Full Disk Access permissions

@@ -19,9 +19,10 @@ reviewers, approvers, teams, or external stakeholders.
 - `AGENTS.md` defines repository-wide agent workflow.
 - `CODING_STANDARDS.md` defines normative implementation and validation rules.
 - `README.md` is the human-facing installation, operation, and command guide.
-- `opencode/README.md` owns OpenCode configuration details.
-- `agents/instructions.md` is a payload: every coding agent on this machine
-  reads it as its global `AGENTS.md`. It does not replace this root guide.
+- `orca/README.md` owns the Orca settings this machine expects.
+- `agents/instructions.md` is a payload: omp, the one coding agent on this
+  machine, reads it as its global `AGENTS.md`. It does not replace this root
+  guide.
 
 Explicit user instructions take precedence. For a file below a nested
 `AGENTS.md`, also follow the closest applicable instructions.
@@ -106,7 +107,7 @@ topics; hidden and underscore-prefixed names are excluded from discovery.
 | Topic discovery and load classes                | `_scripts/topic-catalog`        |
 | Setup orchestration                             | `_scripts/setup`                |
 | Global coding-agent instructions                | `agents/instructions.md`        |
-| MCP servers for every coding agent              | `agents/_mcp-servers.tsv`       |
+| MCP servers for omp                             | `agents/_mcp-servers.tsv`       |
 | Trusted roots for direnv and Mise               | `_scripts/trusted-roots`        |
 | Mise configuration, trust, and lock policy      | `_scripts/mise-policy`          |
 | Public lifecycle and commands                   | `README.md`                     |
@@ -186,38 +187,25 @@ visitor.
 
 ### Coding agents
 
-Claude Code and Codex run from Mise; OpenCode is the `opencode-v2` formula
-from the `anomalyco/tap` tap and omp the `omp` formula from `can1357/tap`; the
-Antigravity, Cursor and Grok CLIs, the Claude and OpenCode desktop apps, Herdr,
-Orca and T3 Code are casks. An agent topic links only credential-free files:
+omp, the `omp` formula from `can1357/tap`, is the one coding agent, and Orca,
+the `stablyai/orca/orca` cask, is where it runs
+(`docs/adr/0010-run-omp-from-orca-as-the-only-coding-agent.md`). Do not declare
+another agent CLI, agent desktop app or local model runner, and keep Zed's
+`disable_ai` on. The agent topics link only credential-free files:
 
-- `claude/settings.json`, `herdr/settings.json`,
+- `omp/config.yml`, `omp/mcp.json`, `orca/pstack-models.json`,
   `neovim/nvim-pack-lock.json` and `btop/btop.conf` are linked files their
-  apps also write, as Zed's settings are. A diff in one may be the app's; keep or discard it
-  deliberately rather than reverting it as noise.
-- Orca owns the hook entries and the Claude Code `statusLine` that call
-  `~/.orca/agent-hooks` in `claude/settings.json` and
-  `herdr/codex-hooks.json`, and rewrites them on every install or update.
-  Commit its changes to them; do not edit or remove them by hand.
-- Codex's `config.toml` stays machine-local: it records project trust and
-  plugin state.
-- `agents/install.sh` links `agents/instructions.md` into every agent's own
-  directory. Change the shared instructions there, once.
+  apps also write, as Zed's settings are. A diff in one may be the app's; keep
+  or discard it deliberately rather than reverting it as noise.
+- Orca's settings, MCP servers, accounts and bots stay in Orca's profile
+  database and `~/.orca`. Never link, move or edit `~/.orca/bots`, and leave
+  the omp extensions Orca writes into `~/.omp/agent/extensions` to Orca.
+- `agents/install.sh` links `agents/instructions.md` as
+  `~/.omp/agent/AGENTS.md`, the only user-level instructions omp reads. Change
+  the shared instructions there, once.
 - `agents/_mcp-servers.tsv` declares the MCP servers once. Edit it and run
-  `_scripts/mcp-servers render`; never edit `context_servers` in
-  `zed/settings.json` or `mcp.servers` in `opencode/opencode.jsonc` by hand.
-
-`opencode/opencode.jsonc` and `opencode/cli.json` are read by OpenCode v2
-(`anomalyco/tap/opencode-v2`). The config uses the current `agents`,
-`mcp.servers` and `plugins` keys and keeps one deprecated form on purpose:
-Argent's top-level `mcp` entry with its numeric `timeout`, because
-`_scripts/mcp-servers` renders `mcp.servers` whole. Move the
-`@ex-machina/opencode-anthropic-auth` pin only with the OpenCode major; its two
-release lines serve the two OpenCode majors. Validate a model ID against the
-live `opencode models` catalog.
-Variants are model-specific and written as `provider/model#variant`, the only
-reasoning knob an agent accepts: `reasoningEffort` and `textVerbosity` are
-provider option names that OpenCode discards without a word.
+  `_scripts/mcp-servers render`; never edit `mcpServers` in `omp/mcp.json` by
+  hand.
 
 `_scripts/trusted-roots` is the one declaration of the trusted roots. direnv's
 whitelist is rendered from it by `direnv/install.sh` and Mise receives it
@@ -298,7 +286,7 @@ the same change as the public surface.
   either. They are the only other code that reads or
   writes private key material, and they never pass it as an argument or print
   it.
-- Tracked Zed, OpenCode, Claude Code and Herdr configuration must not contain
+- Tracked Zed, omp and Orca configuration must not contain
   plaintext credentials or pretend that settings interpolate `$VARIABLE` when
   they do not.
 - Resolve the exact target and confirm user authorization before destructive or

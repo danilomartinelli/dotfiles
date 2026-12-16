@@ -516,8 +516,8 @@ test_only_a_persons_shell_replaces_file_commands() {
     "$ZSH_BIN" -d -f -c "$replaced"; then
     scenario_fail "a shell that skipped ~/.zshenv must get the replacements"
   fi
-  # Claude Code and Codex replay this startup through a login shell without a
-  # terminal and keep the aliases for their command shells.
+  # Coding agents such as omp replay this startup through a login shell
+  # without a terminal and keep the aliases for their command shells.
   for mode in -c -lc; do
     if ! scenario_capture "$AGENT_ARTIFACTS/tool$mode" "${startup[@]}" \
       "$ZSH_BIN" -d "$mode" "$standard"; then

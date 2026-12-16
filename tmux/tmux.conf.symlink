@@ -1,6 +1,6 @@
 # tmux keeps a session alive after its terminal closes, here or on a remote
 # host, and that is its whole job on this machine. Ghostty arranges tabs and
-# splits, and Herdr runs the coding agents, so this file binds no pane
+# splits, and Orca runs the coding agents, so this file binds no pane
 # navigation or resizing of its own.
 
 # True color support (Ghostty, plus SSH/editor sessions reporting 256color)
@@ -8,7 +8,7 @@ set -g default-terminal "tmux-256color"
 set -as terminal-features ",xterm-ghostty:RGB"
 set -as terminal-features ",xterm-256color:RGB"
 
-# Let inner programs (spaceman-diff, opencode) pass escape sequences
+# Let inner programs (spaceman-diff, omp) pass escape sequences
 # such as image protocols through to the outer terminal
 set -g allow-passthrough on
 

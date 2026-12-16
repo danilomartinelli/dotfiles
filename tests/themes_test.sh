@@ -64,9 +64,6 @@ test_no_tool_follows_the_system_appearance() {
     | jq -e '.theme == "Catppuccin Macchiato" and .icon_theme == "Catppuccin Macchiato"' \
       >/dev/null \
     || scenario_fail 'zed/settings.json must fix the theme and the icon theme'
-  jq -e '.theme | .dark == "catppuccin-macchiato" and .light == .dark' \
-    "$REPOSITORY_ROOT/herdr/settings.json" >/dev/null \
-    || scenario_fail 'herdr/settings.json must name one theme for both appearances'
   assert_equal 'Catppuccin Macchiato' \
     "$(git config --file "$REPOSITORY_ROOT/git/gitconfig.symlink" delta.syntax-theme)" \
     'delta syntax theme'

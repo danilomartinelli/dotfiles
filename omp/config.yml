@@ -1,0 +1,9 @@
+modelRoles:
+  default: anthropic/claude-opus-5-5
+composer:
+  shape: band
+theme:
+  dark: titanium
+update:
+  auto: true
+setupVersion: 3

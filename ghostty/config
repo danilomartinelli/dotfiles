@@ -27,7 +27,7 @@ shell-integration = zsh
 # terminfo (colors, clear, and keys would otherwise break over SSH).
 shell-integration-features = cursor,sudo,title,ssh-env,ssh-terminfo
 
-# Truecolor / rich TUI apps (opencode, etc.)
+# Truecolor / rich TUI apps (omp, etc.)
 term = xterm-ghostty
 window-inherit-working-directory = true
 

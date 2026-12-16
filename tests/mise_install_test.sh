@@ -74,30 +74,13 @@ test_pruning_leaves_the_lock_alone() {
   assert_not_contains "$fixture/mise-trace.jsonl" '"locked": false'
 }
 
-# The Claude Code postinstall looks its tool up with `mise where`, which fails
-# for a tool that is not installed. Under `set -e` that substitution used to end
-# the run on the spot, silently and with a failing status, so a machine without
-# Claude Code could never finish the topic.
-test_an_absent_agent_cli_does_not_stop_the_run() {
-  local fixture status=0
-  fixture=$(new_fixture)
-
-  invoke_mise "$fixture" || status=$?
-
-  assert_equal 0 "$status" 'run status without the agent CLIs'
-  assert_contains "$fixture/events.log" 'mise where npm:@anthropic-ai/claude-code'
-  assert_not_contains "$fixture/stdout.log" 'claude-code postinstall'
-}
-
 scenario_run 'the run installs what the lock records' \
   test_the_run_installs_what_the_lock_records
 scenario_run 'a lock behind its declarations names the refresh' \
   test_a_lock_behind_its_declarations_names_the_refresh
 scenario_run 'pruning leaves the lock alone' test_pruning_leaves_the_lock_alone
-scenario_run 'an absent agent CLI does not stop the run' \
-  test_an_absent_agent_cli_does_not_stop_the_run
 
-test_formatter_reconciliation_failure_stops_before_agent_repairs() {
+test_formatter_reconciliation_failure_fails_the_run() {
   local fixture status=0
   fixture=$(new_fixture)
   invoke_mise "$fixture" FAKE_MISE_MDFORMAT_HOME="$fixture/formatter" \
@@ -105,11 +88,10 @@ test_formatter_reconciliation_failure_stops_before_agent_repairs() {
   assert_equal 1 "$status" 'formatter mismatch status'
   assert_contains "$fixture/events.log" 'mise exec python -- python3'
   assert_contains "$fixture/stderr.log" 'Failed to reconcile Mise formatter plugins'
-  assert_not_contains "$fixture/events.log" 'mise where npm:'
 }
 
-scenario_run 'formatter reconciliation failure stops before agent repairs' \
-  test_formatter_reconciliation_failure_stops_before_agent_repairs
+scenario_run 'formatter reconciliation failure fails the run' \
+  test_formatter_reconciliation_failure_fails_the_run
 
 test_owned_legacy_links_are_retired_without_the_old_sources() {
   local fixture

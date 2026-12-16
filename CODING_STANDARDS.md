@@ -44,7 +44,7 @@ catalogs, validation lists, or subsystem runbooks between files.
 | Topic discovery and load classes               | `_scripts/topic-catalog`          |
 | Setup orchestration                            | `_scripts/setup`                  |
 | Global coding-agent instructions               | `agents/instructions.md`          |
-| MCP servers for every coding agent             | `agents/_mcp-servers.tsv`         |
+| MCP servers for omp                            | `agents/_mcp-servers.tsv`         |
 | Trusted roots for direnv and Mise              | `_scripts/trusted-roots`          |
 | Mise configuration, trust, and lock policy     | `_scripts/mise-policy`            |
 | Public commands and lifecycle                  | `README.md`                       |
@@ -385,9 +385,8 @@ classifier lists every installer and decides none of this order.
 - Zed's `settings.json` and `keymap.json` are JSONC-compatible despite their
   `.json` suffix. Comment-only lines are allowed, while formatter output omits
   trailing commas.
-- OpenCode's main configuration uses `.jsonc`; retain comments only when they
-  explain a non-obvious policy or compatibility constraint. Its `cli.json`
-  keeps the name OpenCode v2 reads and stays strict JSON.
+- omp's `mcp.json` keeps the name omp reads and stays strict JSON; its
+  `config.yml` is YAML in the shape omp itself writes.
 - Zed uses its managed Prettier for JSON and JSONC. The repository
   `.prettierrc.json` forces the `json` parser and disables trailing commas for
   `*.jsonc`, matching Zed's documented workaround.
@@ -471,7 +470,7 @@ classifier lists every installer and decides none of this order.
 - Write comments and documentation to explain constraints and rationale, not to
   narrate obvious syntax.
 - Keep `README.md` human-facing, `AGENTS.md` operational for agents, and this
-  file normative. Detailed OpenCode procedures belong in `opencode/README.md`.
+  file normative. Orca's expected settings belong in `orca/README.md`.
 - Do not invent licenses, approvers, support channels, changelogs, or ownership
   beyond Danilo as the sole owner.
 
@@ -551,8 +550,8 @@ it reads it from there rather than restating it.
 | Archiver                                                        | `tests/archiver_install_test.sh`                                                                                          |
 | Dock layout                                                     | `tests/dock_install_test.sh`                                                                                              |
 | Trusted roots and direnv config                                 | `tests/direnv_install_test.sh`                                                                                            |
-| Coding-agent instructions and settings links                    | `tests/agents_install_test.sh`                                                                                            |
-| MCP server catalog, rendering and application                   | `tests/mcp_servers_test.sh`, `tests/catalog_rules_test.sh`                                                                |
+| omp instructions and settings, and Orca links                   | `tests/agents_install_test.sh`                                                                                            |
+| MCP server catalog and rendering                                | `tests/mcp_servers_test.sh`, `tests/catalog_rules_test.sh`                                                                |
 | Neovim configuration and the default editor                     | `tests/neovim_test.sh`                                                                                                    |
 | Tool themes and multiplexer roles                               | `tests/themes_test.sh`                                                                                                    |
 | Mise runtimes and lock                                          | `tests/mise_install_test.sh`                                                                                              |
@@ -625,7 +624,7 @@ warnings introduced by the change.
   material, against Bitwarden. `key-restore` writes a key this Mac lacks and
   refuses one that exists. Key material travels through files and stdin, never
   as a command argument.
-- Tracked Zed, OpenCode, Claude Code and Herdr configuration must not contain
+- Tracked Zed, omp and Orca configuration must not contain
   plaintext credentials or fake interpolation for settings that treat
   `$VARIABLE` literally.
 - Resolve exact targets before deletion, replacement, package mutation, or

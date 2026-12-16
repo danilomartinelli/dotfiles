@@ -106,7 +106,7 @@ test_no_command_reads_an_inherited_root() {
     head -n 1 "$REPOSITORY_ROOT/$path" | grep -q '^#!' || continue
     grep -Eq '^[[:space:]]*(export[[:space:]]+)?DOTFILES_ROOT=|installer-preamble\.sh' \
       "$REPOSITORY_ROOT/$path" || offenders+=("$path")
-  done < <(git -C "$REPOSITORY_ROOT" ls-files -z -- ':!tests/' ':!.agents/' ':!.claude/')
+  done < <(git -C "$REPOSITORY_ROOT" ls-files -z -- ':!tests/' ':!.agents/')
 
   [ "${#offenders[@]}" -eq 0 ] \
     || scenario_fail "files reading an inherited DOTFILES_ROOT: ${offenders[*]}"
