@@ -13,9 +13,11 @@ cask_args appdir: '/Applications'
 # Third-party taps trusted by homebrew/_bundle.sh
 tap 'anomalyco/tap'                # Official OpenCode formula tap
 tap 'cameroncooke/axe'             # AXe iOS Simulator automation tap
+tap 'can1357/tap'                  # omp coding agent formula tap
 tap 'coollabsio/coolify-cli'        # Official Coolify CLI formula tap
 tap 'hashicorp/tap'                # Official HashiCorp formula tap
 tap 'psviderski/tap'                # Uncloud CLI
+tap 'stablyai/orca'                # Official Orca cask tap
 tap 'vultr/vultr-cli'               # Official Vultr CLI formula tap
 
 # Command line tools
@@ -68,6 +70,7 @@ brew 'neovim'                       # Terminal editor
 brew 'nixfmt'                       # Nix formatter
 brew 'nmap'                         # Network discovery and port scanning
 brew 'ollama'                       # Local large language model runner
+brew 'can1357/tap/omp'              # omp coding agent CLI with the IDE wired in (`omp`)
 brew 'anomalyco/tap/opencode-v2'    # OpenCode v2 coding agent CLI (`opencode`)
 brew 'pandoc'                       # Document converter
 brew 'ripgrep'                      # Fast recursive text search
@@ -97,6 +100,7 @@ cask 'grok-build'                   # xAI Grok Build terminal agent (`grok`)
 cask 'herdr-app'                    # Desktop workspace for terminals and coding agents with the Estro layout
 cask 'lens'                         # Kubernetes IDE
 cask 'opencode-desktop'             # OpenCode desktop app
+cask 'stablyai/orca/orca'           # Orca IDE for orchestrating coding agents across terminals and worktrees
 cask 'postman'                      # API development and testing tool
 cask 'tableplus'                    # Database management tool
 cask 't3-code'                      # Desktop GUI for coding agents

@@ -151,7 +151,8 @@ tools. Formulae held with `brew pin` are left out. Packages installed outside
 the declarations are not independent upgrade targets, although selected packages
 or newly installed declarations can require dependency changes. Homebrew itself
 and its catalog are refreshed before selection. Apps may also update themselves
-outside this flow; this repository does not disable their own updaters.
+outside this flow; this repository disables only the updaters that would install
+a second copy outside Homebrew or Mise (Claude Code, Grok Build, Cursor CLI).
 
 Versions already committed to the Mise lock, including those received by
 `git pull`, are applied before the picker. Selecting a new Mise release updates
@@ -180,6 +181,17 @@ any other upgrade. A failed install may leave an inactive tool copy. Before
 publishing, the flow checks that the configuration, lock, README, and `Brewfile`
 still match their snapshots; a concurrent edit aborts publication. `Brewfile`
 is checked because it supplies the catalog, but is never published or restored.
+
+Homebrew upgrades run without its installed-dependents check, so a selection
+does not pull in unselected upgrades. A selected dependency can then leave a
+dependent linked to a library it no longer ships, as an `llhttp` upgrade once
+left `libgit2` broken and `eza` crashing. Every run that finishes without an
+error therefore ends with `brew linkage --test` over the installed formulae,
+whether or not it applied anything. A keg
+with missing libraries or broken dependencies is upgraded when Homebrew has
+rebuilt it, otherwise reinstalled: offered with `Repair them now? [Y/n]` in a
+terminal, applied and reported without one. Other linkage findings, such as an
+undeclared dependency, are not breakage and are ignored.
 
 If a source write fails, restoration attempts every file already published.
 The error reports the initial failure and any files that could not be restored.
@@ -295,6 +307,7 @@ options, and Mise declarations that span lines or list several versions. See the
 | `nixfmt`                             | Nix formatter                                                               |
 | `nmap`                               | Network discovery and port scanning                                         |
 | `ollama`                             | Local large language model runner                                           |
+| `can1357/tap/omp`                    | omp coding agent CLI with the IDE wired in (`omp`)                          |
 | `anomalyco/tap/opencode-v2`          | OpenCode v2 coding agent CLI (`opencode`)                                   |
 | `pandoc`                             | Document converter                                                          |
 | `ripgrep`                            | Fast recursive text search                                                  |
@@ -318,9 +331,11 @@ options, and Mise declarations that span lines or list several versions. See the
 <!-- generated-end -->
 
 Third-party taps are declared in `Brewfile`. `homebrew/_bundle.sh` maintains a
-narrow trust list for `anomalyco/tap`, `cameroncooke/axe`,
-`coollabsio/coolify-cli`, `hashicorp/tap`, `psviderski/tap`, and
-`vultr/vultr-cli` before running `brew bundle`.
+narrow trust list for `anomalyco/tap`, `cameroncooke/axe`, `can1357/tap`,
+`coollabsio/coolify-cli`, `hashicorp/tap`, `psviderski/tap`, `stablyai/orca`,
+and `vultr/vultr-cli` before running `brew bundle`. Orca is declared as
+`stablyai/orca/orca`, because the bare `orca` names an unrelated, disabled
+`homebrew/cask` entry.
 
 [Coolify CLI](https://coolify.io/docs/cli/installation) installs the `coolify`
 command from its official tap. `coolify/completion.zsh` loads Zsh completion
@@ -330,17 +345,17 @@ from the installed CLI after `compinit`, when the command is available.
 
 <!-- generated: homebrew-casks -->
 
-| Group                     | Homebrew casks                                                                                                                                               |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Development               | `android-studio`, `antigravity-cli`, `claude`, `cursor-cli`, `grok-build`, `herdr-app`, `lens`, `opencode-desktop`, `postman`, `tableplus`, `t3-code`, `zed` |
-| Terminal and AWS          | `ghostty`, `session-manager-plugin`                                                                                                                          |
-| Window and menu bar       | `bartender`, `keyclu`                                                                                                                                        |
-| Browsers and productivity | `archiver-app`, `caffeine`, `thebrowsercompany-dia`, `google-chrome`, `google-drive`, `grok-bot`, `paste`, `raycast`, `skim`                                 |
-| Design and media          | `cleanshot`, `figma`, `spotify`                                                                                                                              |
-| Communication             | `discord`, `readdle-spark`, `slack`, `whatsapp`                                                                                                              |
-| Network and security      | `bitwarden`, `ngrok`, `tailscale-app`, `yubico-authenticator`                                                                                                |
-| Runtime and containers    | `orbstack`                                                                                                                                                   |
-| Fonts                     | `font-jetbrains-mono-nerd-font`                                                                                                                              |
+| Group                     | Homebrew casks                                                                                                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Development               | `android-studio`, `antigravity-cli`, `claude`, `cursor-cli`, `grok-build`, `herdr-app`, `lens`, `opencode-desktop`, `stablyai/orca/orca`, `postman`, `tableplus`, `t3-code`, `zed` |
+| Terminal and AWS          | `ghostty`, `session-manager-plugin`                                                                                                                                                |
+| Window and menu bar       | `bartender`, `keyclu`                                                                                                                                                              |
+| Browsers and productivity | `archiver-app`, `caffeine`, `thebrowsercompany-dia`, `google-chrome`, `google-drive`, `grok-bot`, `paste`, `raycast`, `skim`                                                       |
+| Design and media          | `cleanshot`, `figma`, `spotify`                                                                                                                                                    |
+| Communication             | `discord`, `readdle-spark`, `slack`, `whatsapp`                                                                                                                                    |
+| Network and security      | `bitwarden`, `ngrok`, `tailscale-app`, `yubico-authenticator`                                                                                                                      |
+| Runtime and containers    | `orbstack`                                                                                                                                                                         |
+| Fonts                     | `font-jetbrains-mono-nerd-font`                                                                                                                                                    |
 
 <!-- generated-end -->
 
@@ -398,6 +413,10 @@ missing or incompatible, the command fails instead of resolving a newer release.
 This local policy preserves normal project and global configuration discovery.
 Outside the checkout, ordinary Mise commands can still write the global lock
 through its link to the active checkout; that path is outside this protection.
+A worktree of this repository at another commit activates that commit's
+declarations inside it and warns about the versions not yet installed; run
+`mise install` there or ignore the warnings
+([details](mise/README.md#lock-boundary-and-validation)).
 See [Mise maintenance](mise/README.md) for the policy interface and validation.
 
 <!-- generated: mise-tools -->
@@ -900,7 +919,9 @@ project's own instructions still take precedence.
 - **Codex** runs from Mise. Its `config.toml` records project trust, plugin
   state and desktop preferences, so it is not versioned. Upgrade the managed CLI through
   `dot`'s software picker; its package-manager self-update installs a separate
-  copy outside the Mise declaration and lock.
+  copy outside the Mise declaration and lock. Its Impeccable hooks in
+  `herdr/codex-hooks.json` run the same gate, linked as
+  `~/.codex/impeccable-hook.sh` and given Codex's own `~/.agents/skills`.
 - **OpenCode** is v2, the `opencode-v2` formula from the `anomalyco/tap` tap;
   the `opencode-desktop` cask is its desktop app. `opencode.jsonc` declares the
   models, the Argent MCP server, two plugins, and the MCP servers rendered from
@@ -923,7 +944,18 @@ project's own instructions still take precedence.
   `~/.gemini/AGENTS.md`. The first `agy` opens the browser sign-in.
 - **Cursor CLI** is the `cursor-cli` cask, which installs `cursor-agent`. It
   has no user-level settings or instruction file to link; it reads a project's
-  `AGENTS.md`. Sign in with `cursor-agent login`.
+  `AGENTS.md`. Sign in with `cursor-agent login`. On any channel but `static`
+  it updates itself on start into `~/.local/share/cursor-agent` and links
+  `cursor-agent`, `agent` and `cursor` into `~/.local/bin`, a copy the cask
+  never sees; `cursor/install.sh` sets `channel` to `static` in the otherwise
+  machine-local `~/.cursor/cli-config.json` and warns while such a copy
+  remains. `cursor-agent update` still installs that copy: upgrade through
+  `dot`'s software picker.
+- **Orca** is the `stablyai/orca/orca` cask, an IDE that runs these agents in
+  terminals and worktrees and updates itself. Its agent-status hooks are
+  described under Claude Code above; its own state stays machine-local.
+- **omp** is the `omp` formula from the `can1357/tap` tap, a terminal coding
+  agent. Nothing of its configuration is linked.
 - **Herdr** is the `herdr-app` cask, a desktop workspace that runs these agents
   side by side. `herdr/install.sh` links settings, programs, the theme and the
   Estro layout into `~/.config/herdr-app`. For the bundled mods, helpers and

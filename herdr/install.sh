@@ -17,6 +17,10 @@ installer_link_tool_config herdr-app "Herdr programs" programs.json
 installer_link_tool_config herdr-app "Herdr subagent hook" subagent-hook
 installer_link_config --policy preserve-existing --label "Codex subagent hooks" \
   "$TOPIC_DIR/codex-hooks.json" "$HOME/.codex/hooks.json"
+# The Impeccable entries in those hooks name this path, as Claude Code's name
+# their own copy of the same gate.
+installer_link_config --label "Codex Impeccable hook gate" \
+  "$DOTFILES_ROOT/claude/impeccable-hook.sh" "$HOME/.codex/impeccable-hook.sh"
 
 # The palette every other tool here uses, which Herdr does not ship.
 # settings.json names it for both appearances.

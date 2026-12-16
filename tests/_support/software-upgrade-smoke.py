@@ -49,8 +49,16 @@ with open(os.environ["EVENTS"], "a") as log:
 '''
             scripts = {
                 "brew": '''
+if sys.argv[1:] == ["outdated", "--json=v2", "--formula", "libgit2", "fizz"]:
+    print('{"formulae": [{"name": "libgit2", "installed_versions": ["1.9.0"], "current_version": "1.9.0_1"}]}')
+    sys.exit(1)
 if sys.argv[1] == "outdated":
     print('{"formulae": [{"name": "git", "installed_versions": ["1.0.0"], "current_version": "2.0.0"}]}')
+    sys.exit(1)
+if sys.argv[1] == "linkage":
+    print("==> Checking libgit2 linkage\\nBroken dependencies:\\n  llhttp\\n"
+          "==> Checking webp linkage\\nUndeclared dependencies with linkage:\\n  libtiff\\n"
+          "==> Checking fizz linkage\\nMissing libraries:\\n  /opt/homebrew/lib/libfolly.dylib")
     sys.exit(1)
 if sys.argv[1] == "vulns":
     print('{"findings": [], "skipped_formulae": []}')
@@ -89,7 +97,8 @@ print(sys.stdin.read(), end="")
                 ) as process:
                     os.close(slave)
                     slave = None
-                    os.write(master, b"yes\n")
+                    # The upgrade confirmation, then the linkage repair offer.
+                    os.write(master, b"yes\n\n")
                     deadline = time.monotonic() + 30
                     try:
                         while True:
@@ -118,6 +127,8 @@ print(sys.stdin.read(), end="")
                     os.close(slave)
             self.assertIn(b"Selected upgrades completed", output)
             self.assertIn(b"Apply selected upgrades? [y/N]", output)
+            self.assertIn(b"Repair them now? [Y/n]", output)
+            self.assertIn(b"Repaired: libgit2, fizz", output)
             lock = tomllib.loads((root / "mise/mise.lock").read_text())
             self.assertEqual("24.1.0", lock["tools"]["node"][0]["version"])
             self.assertIn('node = "lts"', (root / "mise/config.toml").read_text())
@@ -130,7 +141,10 @@ print(sys.stdin.read(), end="")
                 ["mise", "install", "node"], ["mise", "install"],
                 ["brew", "upgrade", "--formula", "git"],
                 ["mas", "upgrade", "--inaccurate", "123"],
-            ], [event for event in events if event[0] != "sudo" and event[1] in ("lock", "install", "upgrade")])
+                ["brew", "upgrade", "--formula", "libgit2"],
+                ["brew", "reinstall", "--formula", "fizz"],
+            ], [event for event in events
+                if event[0] != "sudo" and event[1] in ("lock", "install", "upgrade", "reinstall")])
 
 
 if __name__ == "__main__":

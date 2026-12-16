@@ -113,7 +113,7 @@ trusted_taps=$(
 
 while IFS= read -r tap_name; do
   [ -n "$tap_name" ] || continue
-  printf '%s\n' "$trusted_taps" | grep -Fqx -- "$tap_name" || {
+  grep -Fqx -- "$tap_name" <<<"$trusted_taps" || {
     printf 'homebrew/_bundle.sh is missing a trusted tap declared in Brewfile: %s\n' \
       "$tap_name" >&2
     failures=$((failures + 1))
@@ -122,7 +122,7 @@ done <<<"$brewfile_taps"
 
 while IFS= read -r tap_name; do
   [ -n "$tap_name" ] || continue
-  printf '%s\n' "$brewfile_taps" | grep -Fqx -- "$tap_name" || {
+  grep -Fqx -- "$tap_name" <<<"$brewfile_taps" || {
     printf 'homebrew/_bundle.sh trusts a tap the Brewfile does not declare: %s\n' \
       "$tap_name" >&2
     failures=$((failures + 1))

@@ -124,6 +124,15 @@ outside the checkout do not load this local protection and can rewrite that
 same file. This accepted boundary is recorded in
 [ADR-0006](../docs/adr/0006-own-mise-policy-without-changing-project-behavior.md).
 
+`mise/config.toml` is also a path Mise discovers as project configuration, so
+every checkout of this repository, a linked worktree included, activates its
+own declarations and lock inside it. A worktree at an older or newer commit
+therefore selects the versions that commit records, not the global ones: Mise
+warns `missing: <tool>@<version>` for each it has not installed and resolves a
+command such as `claude` to whatever installed version that commit names. Run
+`mise install` in a worktree you keep, or ignore the warnings in a short-lived
+one; neither changes the global installation or the active checkout's lock.
+
 `_scripts/test` uses the shared fake in `tests/_support/mise.py` for both shell
 and Python callers. An additional opt-in characterization uses a real Mise
 binary with a temporary home, data/cache/state directories, and a local plugin
