@@ -70,6 +70,8 @@ items=$(bw list items --search "$key_vault_prefix") || {
   exit 1
 }
 
+echo "› restoring keys from Bitwarden under $key_vault_prefix"
+
 # Without names, the other SSH keys are the ones the vault holds: a new Mac has
 # no list of them but the backup itself.
 if [ "$explicit" = false ]; then
@@ -94,7 +96,6 @@ note_field() {
     "first(.[] | select(.name == \$name)) | $2 // \"\""
 }
 
-echo "› restoring keys from Bitwarden under $key_vault_prefix"
 restored=0
 for name in "$@"; do
   key_vault_paths "$name"

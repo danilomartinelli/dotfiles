@@ -46,9 +46,10 @@ key_vault_paths() {
       # what SSH itself keeps there is never a key.
       _kv_file=${1#ssh/}
       case $_kv_file in
-        '' | [!A-Za-z0-9]* | *[!A-Za-z0-9._-]* | *.pub) return 1 ;;
+        '' | [!A-Za-z0-9]* | *[!A-Za-z0-9._@+-]* | *.pub) return 1 ;;
         id_ed25519 | id_ed25519_personal | id_ed25519_work) return 1 ;;
-        config* | known_hosts* | authorized_keys* | environment*) return 1 ;;
+        config | known_hosts | known_hosts.old | authorized_keys | authorized_keys2) return 1 ;;
+        environment | rc) return 1 ;;
       esac
       key_vault_private=$HOME/.ssh/$_kv_file
       ;;
@@ -61,22 +62,36 @@ key_vault_paths() {
 # no key material is read.
 # Usage: key_vault_is_private_key <path>
 key_vault_is_private_key() {
-  [ -f "$1" ] && [ ! -L "$1" ] || return 1
+  [ ! -L "$1" ] && key_vault_has_key_header "$1"
+}
+
+# Succeed when a file, or what a link points to, starts with a private-key
+# header.
+# Usage: key_vault_has_key_header <path>
+key_vault_has_key_header() {
+  [ -f "$1" ] || return 1
   case $(head -n 1 -- "$1" 2>/dev/null) in
-    '-----BEGIN '*'PRIVATE KEY-----') return 0 ;;
+    '-----BEGIN '*'PRIVATE KEY-----'*) return 0 ;;
   esac
   return 1
 }
 
 # Print ssh/<file> for each SSH private key in ~/.ssh that no named key covers,
-# one per line.
+# one per line. A key that cannot be named, a link or an odd file name, is
+# reported on stderr rather than skipped in silence.
 # Usage: key_vault_other_ssh_keys
 key_vault_other_ssh_keys() {
   for _kv_path in "$HOME"/.ssh/*; do
-    _kv_name=ssh/${_kv_path##*/}
-    key_vault_paths "$_kv_name" || continue
-    key_vault_is_private_key "$_kv_path" || continue
-    printf '%s\n' "$_kv_name"
+    _kv_file=${_kv_path##*/}
+    case $_kv_file in
+      id_ed25519 | id_ed25519_personal | id_ed25519_work) continue ;;
+    esac
+    key_vault_has_key_header "$_kv_path" || continue
+    if [ -L "$_kv_path" ] || ! key_vault_paths "ssh/$_kv_file"; then
+      echo "  → ~/.ssh/$_kv_file is a private key no key name covers; not backed up" >&2
+      continue
+    fi
+    printf '%s\n' "ssh/$_kv_file"
   done
 }
 

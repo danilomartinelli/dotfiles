@@ -194,6 +194,9 @@ write_other_ssh_keys() {
   printf '%s\n' '-----BEGIN OPENSSH PRIVATE KEY-----' 'fixture-service-private' \
     '-----END OPENSSH PRIVATE KEY-----' >"$1/.ssh/service"
   printf 'ssh-ed25519 AAAAservice service\n' >"$1/.ssh/service.pub"
+  printf '%s\r\n' '-----BEGIN OPENSSH PRIVATE KEY-----' 'fixture-deploy-private' \
+    '-----END OPENSSH PRIVATE KEY-----' >"$1/.ssh/config-deploy"
+  cp "$1/.ssh/service" "$1/.ssh/odd name"
   printf 'Host *\n' >"$1/.ssh/config_local"
   printf 'example.test ssh-ed25519 AAAAhost\n' >"$1/.ssh/known_hosts"
   printf 'not a key\n' >"$1/.ssh/notes"
@@ -208,13 +211,19 @@ test_backup_stores_every_other_ssh_key_and_nothing_else() {
   run_key_command "$fixture" "$BACKUP"
 
   jq -e 'map(.name) == ["dotfiles/keys/ssh-default", "dotfiles/keys/age-default",
-      "dotfiles/keys/ssh/service"]
-    and (.[2].notes | contains("fixture-service-private"))
-    and .[2].fields[0].value == "ssh-ed25519 AAAAservice service"' "$fixture/vault" >/dev/null \
-    || scenario_fail 'the vault does not hold exactly the named key and the service key'
+      "dotfiles/keys/ssh/config-deploy", "dotfiles/keys/ssh/service"]
+    and (.[3].notes | contains("fixture-service-private"))
+    and .[3].fields[0].value == "ssh-ed25519 AAAAservice service"' "$fixture/vault" >/dev/null \
+    || scenario_fail 'the vault does not hold exactly the named keys and the other keys'
+  assert_contains "$fixture/stderr.log" '.ssh/odd name is a private key no key name covers'
+  assert_contains "$fixture/stderr.log" '.ssh/service-link is a private key no key name covers'
   for log in events.log stdout.log stderr.log; do
     assert_not_contains "$fixture/$log" fixture-service-private
+    assert_not_contains "$fixture/$log" fixture-deploy-private
   done
+
+  assert_fails_with_status 1 run_key_command "$fixture" "$BACKUP" -- ssh/service-link
+  assert_contains "$fixture/stderr.log" 'is a link'
 
   assert_fails_with_status 1 run_key_command "$fixture" "$BACKUP" -- ssh/notes
   assert_contains "$fixture/stderr.log" 'is not a private key'

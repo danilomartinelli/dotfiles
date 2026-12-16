@@ -791,7 +791,7 @@ identity, and prints key names, never values. Run it on a new Mac and after
 changing a note. `with-provider-keys <tool> -- <command>` then decrypts that
 store into the environment of that one command; without a store it runs the
 command without keys and says so. Three shell functions start their tool this
-way, each with the store of the same name: `opencode` (the `opencode` store,
+way, each with its own store: `opencode` (the `opencode` store,
 also used by Zed's OpenCode agent), `grok` (the `grok` store, whose
 `GITHUB_PERSONAL_ACCESS_TOKEN` authenticates the GitHub MCP server of Grok's
 plugins) and `vultr-cli` (the `vultr` store, `VULTR_API_KEY`). A tool with a
@@ -809,7 +809,9 @@ Bitwarden as the secure note `dotfiles/keys/<key>`, replacing a note already
 there. Every other SSH private key directly in `~/.ssh`, such as one a service
 handed out, is backed up as `ssh/<file>` in the note `dotfiles/keys/ssh/<file>`;
 a file counts as a key when its first line is a private-key header, and the
-files SSH itself keeps there never do. On a new Mac, `key-restore` writes back
+files SSH itself keeps there never do. A key no such name can cover, a link or
+a file name outside letters, digits and `._@+-`, is reported and skipped. On a
+new Mac, `key-restore` writes back
 each backed-up key that Mac lacks, the `ssh/<file>` notes included, before any
 key is created there. It never overwrites a key: naming one
 that exists is refused, and without names an existing key is left alone. Both
