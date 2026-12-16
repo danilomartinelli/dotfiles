@@ -69,8 +69,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -f '/Users/danilomartinelli/.agents/skills/impeccable/scripts/impeccable' ] || '/Users/danilomartinelli/.agents/skills/impeccable/scripts/impeccable' hook",
-            "commandWindows": "cmd /c if exist \"\\Users\\danilomartinelli\\.agents\\skills\\impeccable\\scripts\\impeccable.cmd\" \"\\Users\\danilomartinelli\\.agents\\skills\\impeccable\\scripts\\impeccable.cmd\" hook",
+            "command": "[ ! -x \"$HOME/.codex/impeccable-hook.sh\" ] || \"$HOME/.codex/impeccable-hook.sh\" \"$HOME/.agents/skills\"",
             "timeout": 5,
             "statusMessage": "Checking UI changes"
           }
@@ -92,8 +91,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -f '/Users/danilomartinelli/.agents/skills/impeccable/scripts/impeccable' ] || '/Users/danilomartinelli/.agents/skills/impeccable/scripts/impeccable' hook",
-            "commandWindows": "cmd /c if exist \"\\Users\\danilomartinelli\\.agents\\skills\\impeccable\\scripts\\impeccable.cmd\" \"\\Users\\danilomartinelli\\.agents\\skills\\impeccable\\scripts\\impeccable.cmd\" hook",
+            "command": "[ ! -x \"$HOME/.codex/impeccable-hook.sh\" ] || \"$HOME/.codex/impeccable-hook.sh\" \"$HOME/.agents/skills\"",
             "timeout": 30,
             "statusMessage": "Design deep pass"
           }

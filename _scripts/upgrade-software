@@ -166,6 +166,68 @@ class Homebrew:
                 command.append("--greedy")
             execute(self.commands, command + [candidate.name], cwd=self.root, env=self.env)
 
+    def broken_kegs(self):
+        # `brew linkage --test` also fails on findings that leave every library
+        # resolvable, such as an undeclared dependency; only these two sections
+        # mean a keg's own libraries no longer load.
+        output = run(
+            self.commands, [self.brew, "linkage", "--test"],
+            cwd=self.root, env=self.env, statuses=(0, 1),
+        )
+        broken, keg = [], None
+        for line in output.splitlines():
+            checking = re.fullmatch(r"==> Checking (\S+) linkage", line.strip())
+            if checking:
+                keg = checking[1]
+            elif line in ("Missing libraries:", "Broken dependencies:"):
+                if keg is None:
+                    raise ValueError("brew linkage reported a broken keg without naming it")
+                if keg not in broken:
+                    broken.append(keg)
+        return broken
+
+    def repair(self, interaction):
+        # Upgrades run without Homebrew's installed-dependents check, so that
+        # only the selection changes; a selected dependency can then leave its
+        # dependents linked to a library it no longer ships. Each broken keg is
+        # upgraded when Homebrew has rebuilt it, otherwise reinstalled.
+        try:
+            broken = self.broken_kegs()
+            outdated = set()
+            if broken:
+                data = json.loads(run(
+                    self.commands,
+                    [self.brew, "outdated", "--json=v2", "--formula", *broken],
+                    cwd=self.root, env=self.env, statuses=(0, 1),
+                ))
+                outdated = {item["name"] for item in data["formulae"]}
+        except (
+            OSError,
+            ValueError,
+            KeyError,
+            RuntimeError,
+            subprocess.TimeoutExpired,
+        ) as error:
+            warn(f"Homebrew linkage check unavailable: {error}")
+            return
+        if not broken:
+            return
+        repairs = [("upgrade" if keg in outdated else "reinstall", keg) for keg in broken]
+        print("\nHomebrew kegs with broken linkage:")
+        for action, keg in repairs:
+            print(f"  {keg}: brew {action}")
+        if interaction.interactive() and interaction.confirm(
+            "Repair them now? [Y/n] "
+        ).strip().lower() in ("n", "no"):
+            print("Broken kegs left unrepaired.")
+            return
+        for action, keg in repairs:
+            execute(
+                self.commands, [self.brew, action, "--formula", keg],
+                cwd=self.root, env=self.env,
+            )
+        print("Repaired: " + ", ".join(keg for _, keg in repairs))
+
 
 class AppStore:
     label = "App Store"
@@ -443,6 +505,15 @@ def choose(candidates, env, interaction):
 
 
 def upgrade(homebrew, app_store, mise, env, *, interaction):
+    status = offer_upgrades(homebrew, app_store, mise, env, interaction=interaction)
+    # Broken linkage is checked after every run that got this far, not only
+    # after a Homebrew selection: an earlier run or a manual upgrade may have
+    # left it, and an unattended run repairs without asking.
+    homebrew.repair(interaction)
+    return status
+
+
+def offer_upgrades(homebrew, app_store, mise, env, *, interaction):
     # The existing manager roles are the seam for selection and application
     # policy. Production composition belongs to main; package interpretation
     # and source protection remain inside the managers.

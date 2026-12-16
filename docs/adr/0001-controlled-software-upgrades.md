@@ -35,6 +35,26 @@ Vulnerability reports belong to CLI maintenance and are advisory. Findings,
 unavailable checks, and packages outside scanner coverage are distinguishable.
 They do not introduce a CI security gate or prevent an owner-selected upgrade.
 
+## Dependents of a selected upgrade
+
+Homebrew upgrades run with `HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK`, so a
+selection changes only what was picked and what it requires. Homebrew would
+otherwise also upgrade the installed dependents of each selected formula. The
+cost is that a selected dependency can leave a dependent linked to a library
+it no longer ships: an `llhttp` 9.4 to 9.5 upgrade left `libgit2` broken and
+`eza` crashing.
+
+The rule stays, and its consequence is repaired rather than prevented. Every
+upgrade run that ends without an error checks `brew linkage --test` over the
+installed formulae. A keg with missing libraries or broken dependencies is
+upgraded when Homebrew has rebuilt it and reinstalled otherwise. In a terminal
+that repair is offered and defaults to yes; without one it is applied and
+reported, the one change an unattended run makes, because it restores software
+already installed rather than selecting a release. Other linkage findings,
+such as a library a formula uses without declaring it, leave the keg working
+and are ignored. A failed check is reported as unavailable and never blocks the
+run.
+
 ## Source publication
 
 An approved Mise upgrade is prepared in staged copies of `mise/config.toml`,

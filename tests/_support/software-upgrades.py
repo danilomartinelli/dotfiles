@@ -38,6 +38,9 @@ class Manager:
         self.discoveries = [candidates]
         self.events = events
         self.error = None
+        # How many events preceded each repair, so its place stays visible
+        # without changing the event sequence every policy test asserts.
+        self.repairs = []
 
     def discover(self):
         self.events.append(("discover", self.label))
@@ -53,6 +56,9 @@ class Manager:
         self.events.append(("apply", self.label, selected))
         if self.error:
             raise self.error
+
+    def repair(self, interaction):
+        self.repairs.append(len(self.events))
 
 
 class UpgradePolicyTest(unittest.TestCase):
@@ -84,6 +90,24 @@ class UpgradePolicyTest(unittest.TestCase):
             ("apply", "Mise", [self.node]), ("apply", "Homebrew", [self.git]),
             ("apply", "App Store", [self.app]),
         ], self.events)
+
+    def test_linkage_repair_follows_every_completed_run_and_no_failed_one(self):
+        self.invoke()
+        self.assertEqual([len(self.events)], self.homebrew.repairs)
+        self.assertEqual("apply", self.events[-1][0])
+        for interactive, answer in ((False, "yes"), (True, "no")):
+            with self.subTest(interactive=interactive, answer=answer):
+                self.events.clear()
+                self.homebrew.repairs.clear()
+                self.interaction.has_terminal, self.interaction.answer = interactive, answer
+                self.invoke()
+                self.assertEqual([3], self.homebrew.repairs)
+        self.homebrew.repairs.clear()
+        self.interaction.has_terminal, self.interaction.answer = True, "yes"
+        self.mise.error = RuntimeError("apply failed")
+        with self.assertRaisesRegex(RuntimeError, "apply failed"):
+            self.invoke()
+        self.assertEqual([], self.homebrew.repairs)
 
     def test_unattended_execution_reports_without_selection_or_application(self):
         self.interaction.has_terminal = False
@@ -267,6 +291,65 @@ class ManagerContractTest(unittest.TestCase):
         manager.apply(selected)
         self.assertFalse(self.commands.replies)
         self.assertEqual(self.before, self.sources())
+
+    LINKAGE = ("==> Checking libgit2 linkage\nBroken dependencies:\n  llhttp\n"
+               "Missing libraries:\n  /opt/homebrew/opt/llhttp/lib/libllhttp.9.4.dylib\n"
+               "==> Checking webp linkage\nUndeclared dependencies with linkage:\n  libtiff\n"
+               "==> Checking jq linkage\n==> Checking fizz linkage\nMissing libraries:\n"
+               "  /opt/homebrew/opt/folly/lib/libfolly.dylib\n")
+
+    def repair(self, interaction):
+        output, errors = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+            upgrades.Homebrew(self.root, self.brew, self.env, self.commands).repair(interaction)
+        return output.getvalue(), errors.getvalue()
+
+    def linkage_replies(self, linkage=LINKAGE, status=1):
+        return [
+            Reply([self.brew, "linkage", "--test"], linkage, status),
+            Reply([self.brew, "outdated", "--json=v2", "--formula", "libgit2", "fizz"],
+                  json.dumps({"formulae": [{"name": "libgit2", "installed_versions": ["1.9.0"],
+                                            "current_version": "1.9.0_1"}]}), 1),
+        ]
+
+    def test_unattended_repair_upgrades_rebuilt_kegs_and_reinstalls_the_rest(self):
+        self.commands.replies.extend(self.linkage_replies())
+        self.commands.replies.extend([
+            Reply([self.brew, "upgrade", "--formula", "libgit2"], capture=False),
+            Reply([self.brew, "reinstall", "--formula", "fizz"], capture=False),
+        ])
+        output, _ = self.repair(Interaction())
+        self.assertIn("libgit2: brew upgrade", output)
+        self.assertIn("Repaired: libgit2, fizz", output)
+        self.assertNotIn("webp", output)
+        self.assertFalse(self.commands.replies)
+        self.assertEqual(self.before, self.sources())
+
+    def test_an_interactive_repair_is_offered_and_can_be_declined(self):
+        for answer, repaired in (("no", False), ("", True)):
+            with self.subTest(answer=answer):
+                self.commands = Commands(self.linkage_replies())
+                if repaired:
+                    self.commands.replies.extend([
+                        Reply([self.brew, "upgrade", "--formula", "libgit2"], capture=False),
+                        Reply([self.brew, "reinstall", "--formula", "fizz"], capture=False),
+                    ])
+                output, _ = self.repair(Interaction(interactive=True, answer=answer))
+                self.assertIn("Repaired" if repaired else "left unrepaired", output)
+                self.assertFalse(self.commands.replies)
+
+    def test_linkage_without_broken_kegs_or_without_a_check_changes_nothing(self):
+        for linkage, status, message in (
+            ("==> Checking webp linkage\nUndeclared dependencies with linkage:\n  libtiff\n", 1, ""),
+            ("", 2, "linkage check unavailable"),
+            ("Missing libraries:\n  /opt/homebrew/lib/libx.dylib\n", 1, "without naming it"),
+        ):
+            with self.subTest(status=status, message=message):
+                self.commands = Commands(self.linkage_replies(linkage, status)[:1])
+                output, errors = self.repair(Interaction())
+                self.assertEqual("", output)
+                self.assertIn(message, errors)
+                self.assertFalse(self.commands.replies)
 
     def test_app_store_only_applies_the_declared_id_with_required_privilege(self):
         self.commands.replies.extend(self.mas_discovery())

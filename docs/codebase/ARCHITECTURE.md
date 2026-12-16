@@ -27,6 +27,7 @@ bin/dot (resolves the checkout containing it)
       -> Brewfile reconciliation -> prerequisite topics -> remaining topics
           -> installer-preamble.sh -> catalogs/link-config/vendor commands
       -> upgrade-software -> advisory audit -> interactive selection/confirmation
+          -> Homebrew linkage check and repair
   -> phase output and exit status
 ```
 

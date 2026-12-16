@@ -91,6 +91,8 @@ EOF
     "$REPOSITORY_ROOT/herdr/programs.json"
   assert_links_to "$fixture/home/.config/herdr-app/subagent-hook" "$REPOSITORY_ROOT/herdr/subagent-hook"
   assert_links_to "$fixture/home/.codex/hooks.json" "$REPOSITORY_ROOT/herdr/codex-hooks.json"
+  assert_links_to "$fixture/home/.codex/impeccable-hook.sh" \
+    "$REPOSITORY_ROOT/claude/impeccable-hook.sh"
   assert_links_to "$fixture/home/.config/herdr-app/themes/catppuccin-macchiato.json" \
     "$REPOSITORY_ROOT/herdr/themes/catppuccin-macchiato.json"
   assert_links_to "$fixture/home/.config/herdr-app/layouts/estro.json" \
@@ -194,20 +196,32 @@ test_claude_code_hooks_reach_impeccable_only_through_the_gate() {
     || scenario_fail 'every Claude Code hook must run the linked Impeccable gate'
 }
 
-# Usage: run_impeccable_gate <fixture> <project>
+# Impeccable's installer writes Codex hooks that name its launcher by absolute
+# path and run in every project; Orca's entries in the same file stay its own.
+test_codex_hooks_reach_impeccable_only_through_the_gate() {
+  jq -e '[.hooks[][] | .hooks[] | select(.command | contains("impeccable"))]
+    | length == 2
+    and all(.command == "[ ! -x \"$HOME/.codex/impeccable-hook.sh\" ] || \"$HOME/.codex/impeccable-hook.sh\" \"$HOME/.agents/skills\""
+      and (has("commandWindows") | not))' \
+    "$REPOSITORY_ROOT/herdr/codex-hooks.json" >/dev/null \
+    || scenario_fail 'every Codex Impeccable hook must run the linked gate with Codex skills'
+}
+
+# Usage: run_impeccable_gate <fixture> <project> [skills-directory]
+# Without a skills directory the gate gets no argument, as from Claude Code.
 run_impeccable_gate() {
   local fixture=$1
   local project=$2
-  local impeccable=$fixture/home/.claude/skills/impeccable/scripts/impeccable
+  local skills=${3:-$fixture/home/.claude/skills}
 
   mkdir -p "$project"
-  scenario_write_executable "$impeccable" <<'EOF'
+  scenario_write_executable "$skills/impeccable/scripts/impeccable" <<'EOF'
 #!/bin/sh
 printf 'ran %s: ' "$1"
 cat
 EOF
   printf 'hook input' | fixture_run "$fixture" CLAUDE_PROJECT_DIR="$project" \
-    -- "$REPOSITORY_ROOT/claude/impeccable-hook.sh"
+    -- "$REPOSITORY_ROOT/claude/impeccable-hook.sh" ${3:+"$3"}
 }
 
 test_the_impeccable_gate_stays_silent_without_a_design_file() {
@@ -228,6 +242,16 @@ test_the_impeccable_gate_passes_the_hook_input_to_an_opted_in_project() {
   assert_contains "$fixture/stdout.log" 'ran hook: hook input'
 }
 
+test_the_impeccable_gate_runs_the_impeccable_of_the_given_skills() {
+  local fixture
+  fixture=$(installer_fixture)
+  mkdir -p "$fixture/project"
+  : >"$fixture/project/DESIGN.md"
+  run_impeccable_gate "$fixture" "$fixture/project" "$fixture/home/.agents/skills"
+
+  assert_contains "$fixture/stdout.log" 'ran hook: hook input'
+}
+
 test_the_impeccable_gate_tolerates_a_missing_impeccable() {
   local fixture
   fixture=$(installer_fixture)
@@ -241,6 +265,49 @@ test_the_impeccable_gate_tolerates_a_missing_impeccable() {
 # below ~/.grok that the cask never sees.
 test_grok_build_leaves_its_version_to_homebrew() {
   assert_contains "$REPOSITORY_ROOT/grok/env.zsh" 'export GROK_DISABLE_AUTOUPDATER=1'
+}
+
+# Homebrew installs the Cursor CLI, and on any channel but static the CLI
+# updates itself into ~/.local/share/cursor-agent and shadows the cask from
+# ~/.local/bin. Its config also holds sign-in state, which must survive.
+test_cursor_cli_leaves_its_version_to_homebrew() {
+  local fixture config
+  fixture=$(installer_fixture)
+  config=$fixture/home/.cursor/cli-config.json
+  scenario_write_executable "$fixture/fake-bin/cursor-agent" <<<'#!/bin/sh'
+  mkdir -p "$fixture/home/.cursor"
+  printf '{"channel":"prod","authInfo":{"userId":1}}\n' >"$config"
+  chmod 600 "$config"
+  invoke_topic "$fixture" cursor
+  invoke_topic "$fixture" cursor
+
+  jq -e '.channel == "static" and .authInfo.userId == 1' "$config" >/dev/null \
+    || scenario_fail 'the Cursor CLI config must keep its keys and use the static channel'
+  assert_mode "$config" 600
+  assert_contains "$fixture/stdout.log" 'update channel already static'
+}
+
+test_cursor_cli_starts_on_the_static_channel() {
+  local fixture
+  fixture=$(installer_fixture)
+  scenario_write_executable "$fixture/fake-bin/cursor-agent" <<<'#!/bin/sh'
+  invoke_topic "$fixture" cursor
+
+  jq -e '.channel == "static"' "$fixture/home/.cursor/cli-config.json" >/dev/null \
+    || scenario_fail 'a new Cursor CLI config must use the static channel'
+}
+
+test_cursor_cli_config_that_is_not_json_is_left_alone() {
+  local fixture config
+  fixture=$(installer_fixture)
+  config=$fixture/home/.cursor/cli-config.json
+  scenario_write_executable "$fixture/fake-bin/cursor-agent" <<<'#!/bin/sh'
+  mkdir -p "$fixture/home/.cursor"
+  printf 'not json\n' >"$config"
+  invoke_topic "$fixture" cursor
+
+  assert_equal 'not json' "$(cat "$config")" 'Cursor CLI config'
+  assert_contains "$fixture/stderr.log" 'not valid JSON'
 }
 
 # Herdr's default Cursor command is `agent`, the name Grok Build also installs.
@@ -291,14 +358,24 @@ scenario_run 'Claude Code leaves its version to Mise' \
   test_claude_code_leaves_its_version_to_mise
 scenario_run 'Claude Code hooks reach Impeccable only through the gate' \
   test_claude_code_hooks_reach_impeccable_only_through_the_gate
+scenario_run 'Codex hooks reach Impeccable only through the gate' \
+  test_codex_hooks_reach_impeccable_only_through_the_gate
 scenario_run 'the Impeccable gate stays silent without a design file' \
   test_the_impeccable_gate_stays_silent_without_a_design_file
 scenario_run 'the Impeccable gate passes the hook input to an opted-in project' \
   test_the_impeccable_gate_passes_the_hook_input_to_an_opted_in_project
+scenario_run 'the Impeccable gate runs the Impeccable of the given skills' \
+  test_the_impeccable_gate_runs_the_impeccable_of_the_given_skills
 scenario_run 'the Impeccable gate tolerates a missing Impeccable' \
   test_the_impeccable_gate_tolerates_a_missing_impeccable
 scenario_run 'Grok Build leaves its version to Homebrew' \
   test_grok_build_leaves_its_version_to_homebrew
+scenario_run 'the Cursor CLI leaves its version to Homebrew' \
+  test_cursor_cli_leaves_its_version_to_homebrew
+scenario_run 'the Cursor CLI starts on the static channel' \
+  test_cursor_cli_starts_on_the_static_channel
+scenario_run 'a Cursor CLI config that is not JSON is left alone' \
+  test_cursor_cli_config_that_is_not_json_is_left_alone
 scenario_run 'Herdr starts Cursor by its own name and reports nothing' \
   test_herdr_starts_cursor_by_its_own_name_and_reports_nothing
 scenario_run 'Herdr starts Claude Code and Codex without approval prompts' \

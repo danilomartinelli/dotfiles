@@ -7,9 +7,9 @@
 # chump when your machine is called "incredible-programmer-9390028", like
 # you're behind 9,390,027 other better programmers before you. Sheesh.
 #
-# Anyway, this runs in `dot` and only asks for your permission (usually TouchID)
-# if it actually needs to change your hostname for you, otherwise it's fast to
-# toss into `dot` anyway.
+# Anyway, setup runs this during bootstrap only, never in `dot`, and it asks for
+# your permission (usually TouchID) only if it actually needs to change your
+# hostname; otherwise it returns at once.
 #
 # None of this really matters in the big scheme of things, but it bothered me.
 

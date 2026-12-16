@@ -187,9 +187,9 @@ visitor.
 ### Coding agents
 
 Claude Code and Codex run from Mise; OpenCode is the `opencode-v2` formula
-from the `anomalyco/tap` tap; the Antigravity, Cursor and Grok CLIs, the Claude
-and OpenCode desktop apps, Herdr and T3 Code are casks. An agent topic links
-only credential-free files:
+from the `anomalyco/tap` tap and omp the `omp` formula from `can1357/tap`; the
+Antigravity, Cursor and Grok CLIs, the Claude and OpenCode desktop apps, Herdr,
+Orca and T3 Code are casks. An agent topic links only credential-free files:
 
 - `claude/settings.json`, `herdr/settings.json`,
   `neovim/nvim-pack-lock.json` and `btop/btop.conf` are linked files their
