@@ -319,6 +319,9 @@ class ManagerContractTest(unittest.TestCase):
             Reply([self.brew, "reinstall", "--formula", "fizz"], capture=False),
         ])
         output, _ = self.repair(Interaction())
+        # Without it, Homebrew's first developer command turns developer mode on.
+        self.assertEqual("1", self.commands.events[0][2].get("HOMEBREW_DEV_CMD_RUN"))
+        self.assertNotIn("HOMEBREW_DEV_CMD_RUN", self.commands.events[1][2])
         self.assertIn("libgit2: brew upgrade", output)
         self.assertIn("Repaired: libgit2, fizz", output)
         self.assertNotIn("webp", output)
