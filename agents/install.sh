@@ -8,24 +8,22 @@ set -e
 installer_require_darwin
 installer_banner "setting up global agent instructions"
 
-# One file, read under each agent's own name and from each agent's own
-# directory. The directories are the tools' contracts, not ours.
-link_instructions() {
-  installer_link_config --label "$1 instructions" \
+# omp is the one coding agent, and it reads user-level instructions only from
+# its own agent directory; other tools' home directories are never read.
+installer_link_config --label "omp instructions" \
+  "$TOPIC_DIR/instructions.md" "$HOME/.omp/agent/AGENTS.md"
+
+# The agents that read the instructions from these paths have been removed.
+# A link this checkout owns is retired; anything else at the path is kept.
+retire_instructions() {
+  installer_link_config --remove-owned --label "$1 instructions" \
     "$TOPIC_DIR/instructions.md" "$2"
 }
 
-link_instructions "Claude Code" "$HOME/.claude/CLAUDE.md"
-link_instructions Codex "$HOME/.codex/AGENTS.md"
-link_instructions OpenCode "$(installer_config_dir opencode)/AGENTS.md"
-link_instructions Antigravity "$HOME/.gemini/AGENTS.md"
-
-# Kimi Code read the instructions from here before it was removed.
-installer_link_config --remove-owned --label "Kimi Code instructions" \
-  "$TOPIC_DIR/instructions.md" "$HOME/.agents/AGENTS.md"
-
-# The MCP servers of the agents whose configuration is machine-local. The
-# tracked Zed and OpenCode files are rendered from the same catalog.
-"$DOTFILES_ROOT/_scripts/mcp-servers" apply
+retire_instructions "Claude Code" "$HOME/.claude/CLAUDE.md"
+retire_instructions Codex "$HOME/.codex/AGENTS.md"
+retire_instructions OpenCode "$(installer_config_dir opencode)/AGENTS.md"
+retire_instructions Antigravity "$HOME/.gemini/AGENTS.md"
+retire_instructions "Kimi Code" "$HOME/.agents/AGENTS.md"
 
 installer_success "Global agent instructions configured"

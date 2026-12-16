@@ -15,7 +15,7 @@
 #
 #   $ export BW_SESSION=$(bw unlock --raw)
 #   $ provider-keys-sync            # every tool with a note
-#   $ provider-keys-sync opencode   # one tool
+#   $ provider-keys-sync vultr      # one tool
 
 set -eu
 

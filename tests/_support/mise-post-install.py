@@ -11,19 +11,6 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 
-# Stands in for the Node that runs Claude Code's package installer, recording
-# the call and printing what that installer prints.
-NODE_COMMAND = '''import json
-import os
-import sys
-
-with open(os.environ["EVENTS"], "a") as stream:
-    stream.write(json.dumps(["node", *sys.argv[1:]]) + "\\n")
-print("package installer output")
-print("package installer diagnostic", file=sys.stderr)
-sys.exit(int(os.environ.get("FAIL_NODE", "0")))
-'''
-
 
 class PostInstallTest(unittest.TestCase):
     def setUp(self):
@@ -60,7 +47,6 @@ class PostInstallTest(unittest.TestCase):
             "FAKE_MISE_TRACE": str(self.trace),
             "DOTFILES_ROOT": "/unrelated-checkout",
         }
-        self.write_executable(self.bin / "node", NODE_COMMAND)
 
     def write_executable(self, path, program):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -78,14 +64,6 @@ class PostInstallTest(unittest.TestCase):
 
     def commands(self):
         return [json.loads(line) for line in self.events.read_text().splitlines()]
-
-    def claude_package(self):
-        directory = self.root / "claude package"
-        script = directory / "lib/node_modules/@anthropic-ai/claude-code/install.cjs"
-        script.parent.mkdir(parents=True)
-        script.write_text("fixture package installer\n")
-        self.environment["FAKE_MISE_CLAUDE_HOME"] = str(directory)
-        return script
 
     def formatter_package(self, versions):
         directory = self.root / "formatter package"
@@ -117,7 +95,6 @@ print((Path(__file__).resolve().parents[2] / "versions.json").read_text())
         self.assertEqual([
             ["mise", "prune", "--yes"],
             ["mise", "where", "pipx:mdformat"],
-            ["mise", "where", "npm:@anthropic-ai/claude-code"],
         ], self.commands())
         self.assertEqual("", result.stdout + result.stderr)
         self.assertFalse((self.root / "home/.config").exists())
@@ -128,17 +105,14 @@ print((Path(__file__).resolve().parents[2] / "versions.json").read_text())
             self.assertEqual(str(self.checkout / "mise/config.toml"), call["config"])
             self.assertEqual(str(self.checkout), call["cwd"])
 
-    def test_prune_precedes_formatter_refresh_and_the_claude_postinstall(self):
+    def test_prune_precedes_formatter_refresh(self):
         self.formatter_package({"mdformat-gfm": "0.4.1"})
-        script = self.claude_package()
         result = self.invoke()
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual({"mdformat-gfm": "1.0.0"}, json.loads(self.versions.read_text()))
         commands = self.commands()
         self.assertLess(commands.index(["mise", "prune", "--yes"]),
                         commands.index(["mise", "install", "--force", "pipx:mdformat"]))
-        self.assertLess(commands.index(["mise", "install", "--force", "pipx:mdformat"]),
-                        commands.index(["node", str(script)]))
         self.assertEqual(self.original_lock, self.lock.read_bytes())
         self.assertEqual("", result.stderr)
 
@@ -161,9 +135,8 @@ print((Path(__file__).resolve().parents[2] / "versions.json").read_text())
         self.assertEqual(1, result.returncode)
         self.assertIn("still differ", result.stderr)
 
-    def test_formatter_failures_stop_before_the_claude_postinstall(self):
+    def test_formatter_failures_fail_the_run(self):
         self.formatter_package({"mdformat-gfm": "0.4.1"})
-        self.claude_package()
         cases = (
             ({"FAIL_PYTHON_INSPECTION": "7"}, "could not inspect"),
             ({"FAIL_MISE_INSTALL": "1"}, "Mise formatter reconciliation failed"),
@@ -175,46 +148,18 @@ print((Path(__file__).resolve().parents[2] / "versions.json").read_text())
                 self.assertEqual(1, result.returncode)
                 self.assertIn(diagnostic, result.stderr)
                 self.assertIn("Failed to reconcile Mise formatter plugins", result.stderr)
-                self.assertFalse(any(call[0] == "node" for call in self.commands()))
 
-    def test_prune_failure_still_allows_the_claude_postinstall(self):
-        script = self.claude_package()
+    def test_prune_failure_does_not_fail_the_run(self):
         result = self.invoke(FAIL_MISE_PRUNE="7")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("", result.stderr)
-        self.assertIn(["node", str(script)], self.commands())
 
     def test_lookup_errors_skip_present_packages(self):
-        self.claude_package()
+        self.formatter_package({"mdformat-gfm": "0.4.1"})
         result = self.invoke(FAIL_MISE_WHERE="7")
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("", result.stdout + result.stderr)
-        self.assertFalse(any(call[0] == "node" for call in self.commands()))
-
-    def test_claude_package_installer_runs_again_and_hides_its_output(self):
-        script = self.claude_package()
-        for _ in range(2):
-            result = self.invoke()
-            self.assertEqual(0, result.returncode, result.stderr)
-            self.assertIn(["node", str(script)], self.commands())
-            self.assertIn("claude native binary installed", result.stdout)
-            self.assertNotIn("package installer output", result.stdout)
-            self.assertEqual("", result.stderr)
-
-    def test_missing_claude_installer_skips_its_step(self):
-        self.claude_package().unlink()
-        result = self.invoke()
-        self.assertEqual(0, result.returncode, result.stderr)
-        self.assertFalse(any(call[0] == "node" for call in self.commands()))
-        self.assertEqual("", result.stdout + result.stderr)
-
-    def test_claude_failure_warns_without_failing_the_run(self):
-        script = self.claude_package()
-        result = self.invoke(FAIL_NODE="7")
-        self.assertEqual(0, result.returncode)
-        self.assertIn(f"claude postinstall failed — run manually: node {script}", result.stderr)
-        self.assertNotIn("package installer diagnostic", result.stderr)
-        self.assertNotIn("claude native binary installed", result.stdout)
+        self.assertFalse(any(call[:2] == ["mise", "install"] for call in self.commands()))
 
 
 if __name__ == "__main__":

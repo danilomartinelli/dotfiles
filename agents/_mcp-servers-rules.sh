@@ -3,9 +3,8 @@
 # What an MCP server row must satisfy on its text alone.
 #
 # Sourced after _scripts/catalog.sh by _scripts/mcp-servers, which checks the
-# whole catalog before it writes or applies anything, and by
-# tests/catalog_rules_test.sh. Whether a server answers, or an agent is
-# installed, is not a rule: the consumer reports it while applying.
+# whole catalog before it writes anything, and by tests/catalog_rules_test.sh.
+# Whether a server answers is not a rule.
 
 # Usage: catalog_check <catalog> mcp_servers_check_row
 mcp_servers_check_row() {
@@ -30,7 +29,6 @@ mcp_servers_check_row() {
     *) catalog_reject "unknown transport '$2'" ;;
   esac
 
-  mcp_servers_check_agents "$5"
   return 0
 }
 
@@ -46,26 +44,4 @@ mcp_servers_check_environment() {
     esac
   done
   unset mcp_servers_pair
-}
-
-mcp_servers_check_agents() {
-  [ -n "$1" ] || {
-    catalog_reject 'missing agents'
-    return 0
-  }
-  mcp_servers_seen=,
-  mcp_servers_rest=$1,
-  while [ -n "$mcp_servers_rest" ]; do
-    mcp_servers_agent=${mcp_servers_rest%%,*}
-    mcp_servers_rest=${mcp_servers_rest#*,}
-    case $mcp_servers_agent in
-      claude | codex | opencode | zed) ;;
-      *) catalog_reject "unknown agent '$mcp_servers_agent'" ;;
-    esac
-    case $mcp_servers_seen in
-      *",$mcp_servers_agent,"*) catalog_reject "agent '$mcp_servers_agent' is listed twice" ;;
-    esac
-    mcp_servers_seen=$mcp_servers_seen$mcp_servers_agent,
-  done
-  unset mcp_servers_seen mcp_servers_rest mcp_servers_agent
 }

@@ -36,7 +36,7 @@ tracked here.
   as this user, which can read the age identity as well.
 - Something launched outside a shell or the launcher gets no keys. An app or
   MCP server that expects one in its inherited environment must be started
-  through `with-provider-keys`, as Zed starts OpenCode.
+  through `with-provider-keys`, as the `vultr-cli` function starts its CLI.
 - Without a store the command runs without keys and says so, so a tool signed
   in by subscription still starts on a Mac that has not synced.
 - Losing the age identity loses every store and every project secret encrypted

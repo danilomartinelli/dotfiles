@@ -29,22 +29,18 @@ test_tracked_jsonc_parses() {
     || scenario_fail 'keymap.json must contain a JSONC array'
 }
 
-# Zed captures the login shell's PATH, which carries the repository's commands
-# and Homebrew's together, so the Homebrew OpenCode needs no `mise exec`.
-test_formatter_policy_and_the_opencode_agent() {
+# omp, run from Orca, is the one coding agent, so Zed's own AI stays off and
+# names no agent, model or MCP server of its own.
+test_formatter_policy_and_ai_off() {
   jq -e '
   .format_on_save == "on"
   and .tab_size == 2
   and .languages.JSON.prettier.allowed == true
   and .languages.JSONC.prettier.allowed == true
-  and .agent_servers.opencode == {
-    "default_config_options": { "mode": "build" },
-    "type": "custom",
-    "command": "with-provider-keys",
-    "args": ["opencode", "--", "opencode", "acp"]
-  }
+  and .disable_ai == true
+  and ([has("agent", "agent_servers", "context_servers", "edit_predictions")] | any | not)
 ' >/dev/null <<<"$settings_json" \
-    || scenario_fail 'formatter policy or the OpenCode agent entry is invalid'
+    || scenario_fail 'formatter policy is invalid or Zed AI is configured'
 }
 
 # Zed must run the same formatters the static checks enforce. Prettier's
@@ -88,8 +84,8 @@ test_prettier_jsonc_override() {
 }
 
 scenario_run 'the tracked Zed JSONC parses' test_tracked_jsonc_parses
-scenario_run 'formatter policy and the OpenCode agent hold' \
-  test_formatter_policy_and_the_opencode_agent
+scenario_run 'formatter policy holds and Zed AI is off' \
+  test_formatter_policy_and_ai_off
 scenario_run 'the editor runs the repository formatters' \
   test_editor_runs_the_repository_formatters
 scenario_run 'the Prettier JSONC override disables trailing commas' \

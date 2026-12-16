@@ -14,9 +14,8 @@ preserved.
 
 After a successful locked installation, `install.sh` calls
 `sh "$TOPIC_DIR/_post-install.sh"`. This private executable takes no arguments
-and resolves its own checkout. It prunes unused tool versions, reconciles the
-formatter environment, and runs the Claude Code package postinstall, in that
-order. Pruning comes first because it can remove the Python runtime the
+and resolves its own checkout. It prunes unused tool versions, then reconciles
+the formatter environment. Pruning comes first because it can remove the Python runtime the
 formatter environment links to; reconciling afterwards rebuilds that
 environment in the same run.
 
@@ -40,13 +39,10 @@ The extraction preserves current outcomes, including their asymmetry:
 | Package lookup fails or returns no directory | Skip that package's step silently |
 | Pruning fails                                | Discard its output and continue   |
 | Formatter interpreter is missing             | Refresh mdformat, then verify     |
-| Formatter reconciliation fails               | Stop before the Claude step       |
-| Claude's package installer is missing        | Skip the Claude step              |
-| Claude's package installer fails             | Warn and continue                 |
+| Formatter reconciliation fails               | Stop with a failing status        |
 
-Each run invokes Claude's package installer when present; its own script owns
-the repeated-run behavior. Preserving behavior also preserves the existing
-diagnostics; the extraction adds no rollback or stronger integrity guarantee.
+Preserving behavior also preserves the existing diagnostics; the extraction
+adds no rollback or stronger integrity guarantee.
 
 `tests/mise_post_install_test.sh` invokes the same private entrypoint as the
 installer, using temporary package directories and fake external commands.
@@ -129,7 +125,7 @@ every checkout of this repository, a linked worktree included, activates its
 own declarations and lock inside it. A worktree at an older or newer commit
 therefore selects the versions that commit records, not the global ones: Mise
 warns `missing: <tool>@<version>` for each it has not installed and resolves a
-command such as `claude` to whatever installed version that commit names. Run
+command such as `codegraph` to whatever installed version that commit names. Run
 `mise install` in a worktree you keep, or ignore the warnings in a short-lived
 one; neither changes the global installation or the active checkout's lock.
 

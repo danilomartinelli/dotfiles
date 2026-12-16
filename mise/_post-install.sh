@@ -25,21 +25,3 @@ if [ -n "$mdformat_install_dir" ]; then
     exit 1
   fi
 fi
-
-# Run the claude-code postinstall to place the native arm64 binary.
-# npm install -g does not run postinstall scripts automatically when mise
-# shells out to npm (npm.shell_out = true), so we invoke install.cjs directly.
-# Repeat runs still invoke the package script; it owns its own idempotence.
-# `mise where` fails for a tool that is not installed, and under `set -e` a
-# failed substitution would end the run here without a word, so an absent tool
-# resolves to no directory and its step is skipped.
-claude_install_dir=$("$mise_policy" "$DOTFILES_ROOT" run where npm:@anthropic-ai/claude-code 2>/dev/null) || claude_install_dir=''
-claude_install_cjs=$claude_install_dir/lib/node_modules/@anthropic-ai/claude-code/install.cjs
-if [ -n "$claude_install_dir" ] && [ -f "$claude_install_cjs" ]; then
-  installer_banner "Running claude-code postinstall"
-  if node "$claude_install_cjs" >/dev/null 2>&1; then
-    installer_success "claude native binary installed"
-  else
-    installer_warn "claude postinstall failed — run manually: node $claude_install_cjs"
-  fi
-fi

@@ -40,7 +40,6 @@ elif args[:1] == ["where"]:
         sys.exit(status)
     homes = {
         "pipx:mdformat": "FAKE_MISE_MDFORMAT_HOME",
-        "npm:@anthropic-ai/claude-code": "FAKE_MISE_CLAUDE_HOME",
     }
     directory = os.environ.get(homes.get(args[1], ""))
     if not directory:

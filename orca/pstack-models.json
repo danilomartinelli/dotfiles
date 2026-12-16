@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "budget": "large",
+  "roles": {
+    "feature, refactoring": {
+      "agent": "omp",
+      "model": "anthropic/claude-opus-5-5",
+      "effort": "high"
+    },
+    "bug-fix": {
+      "agent": "omp",
+      "model": "anthropic/claude-opus-5-5",
+      "effort": "high"
+    },
+    "perf-issue": {
+      "agent": "omp",
+      "model": "anthropic/claude-opus-5-5",
+      "effort": "high"
+    },
+    "hillclimb": {
+      "agent": "omp",
+      "model": "anthropic/claude-opus-5-5",
+      "effort": "high"
+    },
+    "judgment and prose": {
+      "agent": "omp",
+      "model": "anthropic/claude-opus-5-5",
+      "effort": "high"
+    },
+    "arena runners": [
+      {
+        "agent": "omp",
+        "model": "anthropic/claude-sonnet-5-5",
+        "effort": "high"
+      }
+    ],
+    "arena cross-judge pool": [
+      {
+        "agent": "omp",
+        "model": "anthropic/claude-opus-5-5",
+        "effort": "high"
+      }
+    ],
+    "swarm workers": {
+      "agent": "omp",
+      "model": "anthropic/claude-sonnet-5-5",
+      "effort": "high"
+    },
+    "interrogate reviewers": [
+      {
+        "agent": "omp",
+        "model": "anthropic/claude-opus-5-5",
+        "effort": "high"
+      }
+    ]
+  },
+  "chosen": [
+    "arena cross-judge pool",
+    "arena runners",
+    "bug-fix",
+    "feature, refactoring",
+    "hillclimb",
+    "interrogate reviewers",
+    "judgment and prose",
+    "perf-issue",
+    "swarm workers"
+  ]
+}

@@ -9,8 +9,8 @@
 #
 # USAGE:
 #
-#   $ with-provider-keys opencode -- opencode
-#   # => starts OpenCode with the keys of the `opencode` store
+#   $ with-provider-keys vultr -- vultr-cli
+#   # => starts vultr-cli with the keys of the `vultr` store
 
 set -eu
 

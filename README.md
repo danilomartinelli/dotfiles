@@ -30,7 +30,7 @@ sync with the declarations.
 - Language runtimes and globally installed language-package CLIs through Mise.
 - Deterministic, worktree-aware linking of dotfiles and application config.
 - Idempotent topic installers for Git, Zsh, editors, terminal tools, SSH, SOPS,
-  coding agents, and macOS applications.
+  Orca and its omp coding agent, and macOS applications.
 - A private-machine boundary for credentials and account-specific settings.
 - Fixture-based tests for setup, linking, shell startup, package contracts, and
   application provisioning.
@@ -151,8 +151,8 @@ tools. Formulae held with `brew pin` are left out. Packages installed outside
 the declarations are not independent upgrade targets, although selected packages
 or newly installed declarations can require dependency changes. Homebrew itself
 and its catalog are refreshed before selection. Apps may also update themselves
-outside this flow; this repository disables only the updaters that would install
-a second copy outside Homebrew or Mise (Claude Code, Grok Build, Cursor CLI).
+outside this flow; omp's own updater and Orca's agent CLI updates upgrade omp
+through Homebrew, so neither leaves a second copy.
 
 Versions already committed to the Mise lock, including those received by
 `git pull`, are applied before the picker. Selecting a new Mise release updates
@@ -202,8 +202,7 @@ the recovery directory when finished. Publication is not atomic across files
 and does not provide recovery after a crash; see the
 [publication decision](docs/adr/0001-controlled-software-upgrades.md#source-publication).
 
-After publishing, the normal Mise installer repairs links, extras, and agent
-binaries. A failure there retains the published sources and stops later
+After publishing, the normal Mise installer repairs links and extras. A failure there retains the published sources and stops later
 upgrades. Package-manager operations are not a transaction: an earlier
 successful upgrade is retained if a later one fails. Avoid running concurrent
 package upgrades against the same Mac.
@@ -306,12 +305,10 @@ options, and Mise declarations that span lines or list several versions. See the
 | `neovim`                             | Terminal editor                                                             |
 | `nixfmt`                             | Nix formatter                                                               |
 | `nmap`                               | Network discovery and port scanning                                         |
-| `ollama`                             | Local large language model runner                                           |
 | `can1357/tap/omp`                    | omp coding agent CLI with the IDE wired in (`omp`)                          |
-| `anomalyco/tap/opencode-v2`          | OpenCode v2 coding agent CLI (`opencode`)                                   |
 | `pandoc`                             | Document converter                                                          |
 | `ripgrep`                            | Fast recursive text search                                                  |
-| `skillshare`                         | Manage agent skills and power the Skillshare panel in Herdr                 |
+| `skillshare`                         | Manage the agent skills omp reads from ~/.agents/skills                     |
 | `sops`                               | Secrets encryption with age, KMS, or PGP                                    |
 | `spaceman-diff`                      | Visual image diffs                                                          |
 | `stern`                              | Multi-pod Kubernetes log tailing                                            |
@@ -345,17 +342,17 @@ from the installed CLI after `compinit`, when the command is available.
 
 <!-- generated: homebrew-casks -->
 
-| Group                     | Homebrew casks                                                                                                                                                                     |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Development               | `android-studio`, `antigravity-cli`, `claude`, `cursor-cli`, `grok-build`, `herdr-app`, `lens`, `opencode-desktop`, `stablyai/orca/orca`, `postman`, `tableplus`, `t3-code`, `zed` |
-| Terminal and AWS          | `ghostty`, `session-manager-plugin`                                                                                                                                                |
-| Window and menu bar       | `bartender`, `keyclu`                                                                                                                                                              |
-| Browsers and productivity | `archiver-app`, `caffeine`, `thebrowsercompany-dia`, `google-chrome`, `google-drive`, `grok-bot`, `paste`, `raycast`, `skim`                                                       |
-| Design and media          | `cleanshot`, `figma`, `spotify`                                                                                                                                                    |
-| Communication             | `discord`, `readdle-spark`, `slack`, `whatsapp`                                                                                                                                    |
-| Network and security      | `bitwarden`, `ngrok`, `tailscale-app`, `yubico-authenticator`                                                                                                                      |
-| Runtime and containers    | `orbstack`                                                                                                                                                                         |
-| Fonts                     | `font-jetbrains-mono-nerd-font`                                                                                                                                                    |
+| Group                     | Homebrew casks                                                                                                   |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Development               | `android-studio`, `lens`, `stablyai/orca/orca`, `postman`, `tableplus`, `zed`                                    |
+| Terminal and AWS          | `ghostty`, `session-manager-plugin`                                                                              |
+| Window and menu bar       | `bartender`, `keyclu`                                                                                            |
+| Browsers and productivity | `archiver-app`, `caffeine`, `thebrowsercompany-dia`, `google-chrome`, `google-drive`, `paste`, `raycast`, `skim` |
+| Design and media          | `cleanshot`, `figma`, `spotify`                                                                                  |
+| Communication             | `discord`, `readdle-spark`, `slack`, `whatsapp`                                                                  |
+| Network and security      | `bitwarden`, `ngrok`, `tailscale-app`, `yubico-authenticator`                                                    |
+| Runtime and containers    | `orbstack`                                                                                                       |
+| Fonts                     | `font-jetbrains-mono-nerd-font`                                                                                  |
 
 <!-- generated-end -->
 
@@ -368,7 +365,7 @@ from the installed CLI after `compinit`, when the command is available.
 <!-- generated-end -->
 
 Topic installers configure Ghostty, Zed, Neovim, OrbStack, Bartender, KeyClu,
-Raycast script commands, Tailscale, OpenCode, Claude Code, Codex, Herdr,
+Raycast script commands, Tailscale, Orca, omp,
 direnv, SOPS directories, SSH, Workspace, Mise, iOS Simulator and Android
 Emulator readiness, Archiver associations, the btop, lazygit, eza and Atuin
 themes, and the Dock.
@@ -421,36 +418,30 @@ See [Mise maintenance](mise/README.md) for the policy interface and validation.
 
 <!-- generated: mise-tools -->
 
-| Tool                                        | Declared version | Role                                                      |
-| ------------------------------------------- | ---------------- | --------------------------------------------------------- |
-| `aqua:koalaman/shellcheck`                  | `latest`         | Shell linting                                             |
-| `aqua:yarnpkg/berry`                        | `4.19.0`         | Yarn JavaScript package manager                           |
-| `bun`                                       | `1.4.5`          | JavaScript runtime and toolkit                            |
-| `elixir`                                    | `1.20`           | Elixir runtime                                            |
-| `erlang`                                    | `29`             | BEAM runtime                                              |
-| `go`                                        | `1.27.5`         | Go toolchain                                              |
-| `go:mvdan.cc/sh/v3/cmd/shfmt`               | `latest`         | Shell formatting                                          |
-| `java`                                      | `temurin-25`     | Java runtime                                              |
-| `node`                                      | `lts`            | Node.js LTS                                               |
-| `npm:@anthropic-ai/claude-code`             | `2.1.347`        | Claude Code CLI                                           |
-| `npm:@agentclientprotocol/claude-agent-acp` | `0.117.1`        | Claude ACP agent                                          |
-| `npm:@agentclientprotocol/codex-acp`        | `2.15.0`         | Codex ACP agent                                           |
-| `npm:@colbymchenry/codegraph`               | `1.6.7`          | Repository code graph CLI                                 |
-| `npm:@deepseek-ai/dsh`                      | `0.3.0-rc.2`     | DeepSeek Harness CLI                                      |
-| `npm:@swmansion/argent`                     | `0.38.0`         | Device and simulator control MCP                          |
-| `npm:@openai/codex`                         | `0.177.4`        | Codex CLI                                                 |
-| `npm:eas-cli`                               | `28.3.1`         | Expo Application Services CLI                             |
-| `npm:neonctl`                               | `9.16.1`         | Neon CLI                                                  |
-| `npm:skills`                                | `1.11.0`         | Agent skills CLI                                          |
-| `npm:typescript-language-server`            | `6.1.0`          | TypeScript and JavaScript language server for Claude Code |
-| `npm:wrangler`                              | `4.173.1`        | Cloudflare Workers CLI                                    |
-| `pipx:mdformat`                             | `latest`         | Markdown formatter with GFM/frontmatter plugins           |
-| `pnpm`                                      | `12.29.0`        | JavaScript package manager                                |
-| `python`                                    | `3.15.3`         | Python runtime                                            |
-| `ruby`                                      | `4.0`            | Ruby runtime                                              |
-| `rust`                                      | `1.100.1`        | Rust toolchain                                            |
-| `terraform`                                 | `1.17.3`         | Infrastructure as code CLI                                |
-| `uv`                                        | `latest`         | Python package and environment manager                    |
+| Tool                             | Declared version | Role                                                          |
+| -------------------------------- | ---------------- | ------------------------------------------------------------- |
+| `aqua:koalaman/shellcheck`       | `latest`         | Shell linting                                                 |
+| `aqua:yarnpkg/berry`             | `4.19.0`         | Yarn JavaScript package manager                               |
+| `bun`                            | `1.4.5`          | JavaScript runtime and toolkit                                |
+| `elixir`                         | `1.20`           | Elixir runtime                                                |
+| `erlang`                         | `29`             | BEAM runtime                                                  |
+| `go`                             | `1.27.5`         | Go toolchain                                                  |
+| `go:mvdan.cc/sh/v3/cmd/shfmt`    | `latest`         | Shell formatting                                              |
+| `java`                           | `temurin-25`     | Java runtime                                                  |
+| `node`                           | `lts`            | Node.js LTS                                                   |
+| `npm:@colbymchenry/codegraph`    | `1.6.7`          | Repository code graph CLI                                     |
+| `npm:eas-cli`                    | `28.3.1`         | Expo Application Services CLI                                 |
+| `npm:neonctl`                    | `9.16.1`         | Neon CLI                                                      |
+| `npm:skills`                     | `1.11.0`         | Agent skills CLI that installs the repository and Orca skills |
+| `npm:typescript-language-server` | `6.1.0`          | TypeScript and JavaScript language server for omp             |
+| `npm:wrangler`                   | `4.173.1`        | Cloudflare Workers CLI                                        |
+| `pipx:mdformat`                  | `latest`         | Markdown formatter with GFM/frontmatter plugins               |
+| `pnpm`                           | `12.29.0`        | JavaScript package manager                                    |
+| `python`                         | `3.15.3`         | Python runtime                                                |
+| `ruby`                           | `4.0`            | Ruby runtime                                                  |
+| `rust`                           | `1.100.1`        | Rust toolchain                                                |
+| `terraform`                      | `1.17.3`         | Infrastructure as code CLI                                    |
+| `uv`                             | `latest`         | Python package and environment manager                        |
 
 <!-- generated-end -->
 
@@ -666,8 +657,7 @@ output
   an integrated terminal included. It gets `LANG=pt_BR.UTF-8` and drops an
   inherited `LC_MESSAGES`, and startup adds the Files aliases.
 - Any other shell is a tool shell: an app capturing its environment with
-  `$SHELL -ilc env`, or Claude Code, Codex and OpenCode replaying startup for
-  their command shells. It gets `LANG=en_US.UTF-8` and `LC_MESSAGES=C`, and
+  `$SHELL -ilc env`, or omp replaying startup for its command shells. It gets `LANG=en_US.UTF-8` and `LC_MESSAGES=C`, and
   keeps the standard `ls` and `cat`.
 
 Other locale categories, such as `LC_TIME`, pass through unchanged, and neither
@@ -710,8 +700,8 @@ the kubeconfig without starting `kubectl`, and the AWS profile when
 `AWS_PROFILE` or an `aws-vault` session sets one. A name containing `prod` is
 shown in red.
 
-A topic whose CLI generates its own completion (`kubectl`, `docker`, `coolify`,
-`codex`) sources it from `~/.cache/dotfiles`, regenerated when the command
+A topic whose CLI generates its own completion (`kubectl`, `docker`, `coolify`)
+sources it from `~/.cache/dotfiles`, regenerated when the command
 resolves to another file or that file changes.
 
 `pnpm/path.zsh` supplies `PNPM_HOME` (defaulting to `~/Library/pnpm`) and adds
@@ -746,24 +736,22 @@ checkout's `bin/dot`, and `dot --help` should print the dotfiles management help
 
 ### Configuration ownership
 
-| Configuration          | Installed location                 | Ownership rule                                                                 |
-| ---------------------- | ---------------------------------- | ------------------------------------------------------------------------------ |
-| Private environment    | `~/.localrc`                       | Generated locally, mode `600`, never committed; machine values, no credentials |
-| Provider-key stores    | `~/.config/dotfiles/provider-keys` | Written by `provider-keys-sync`, SOPS-encrypted, mode `600`, never tracked     |
-| Shared shell defaults  | `.commonrc`                        | Tracked and secret-free                                                        |
-| Git identity           | `git/gitconfig.local.symlink`      | Generated locally and gitignored                                               |
-| Git worktree overrides | `~/.gitconfig.worktree`            | Tracked; applied only to linked worktrees, above the machine-local include     |
-| Private SSH hosts      | `~/.ssh/config_local`              | Preserved by the tracked SSH config                                            |
-| SOPS age identities    | `~/.config/sops/age/`              | Machine-private, mode `600`                                                    |
-| Zed settings           | `~/.config/zed/settings.json`      | Tracked JSONC-compatible config, no plaintext credentials                      |
-| Neovim configuration   | `~/.config/nvim`                   | `init.lua` and the plugin lock linked; Neovim's own writes land as a diff      |
-| OpenCode config        | `~/.config/opencode`               | `opencode.jsonc` and `cli.json` linked; the rest is OpenCode's own             |
-| Claude Code settings   | `~/.claude/settings.json`          | Tracked; Claude Code's own writes land as a diff                               |
-| Herdr settings         | `~/.config/herdr-app`              | Settings, programs, theme and Estro layout and mods                            |
-| btop settings          | `~/.config/btop`                   | `btop.conf` and the theme linked; btop's own writes land as a diff             |
-| Tool themes            | `~/.config`, `~/.atuin/themes`     | lazygit, eza and Atuin theme files linked from their topics                    |
-| Codex configuration    | `~/.codex/config.toml`             | Machine-local: Codex records project trust and plugin state in it              |
-| direnv config          | `~/.config/direnv/direnv.toml`     | Rendered locally from the trusted roots and gitignored                         |
+| Configuration          | Installed location                              | Ownership rule                                                                 |
+| ---------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------ |
+| Private environment    | `~/.localrc`                                    | Generated locally, mode `600`, never committed; machine values, no credentials |
+| Provider-key stores    | `~/.config/dotfiles/provider-keys`              | Written by `provider-keys-sync`, SOPS-encrypted, mode `600`, never tracked     |
+| Shared shell defaults  | `.commonrc`                                     | Tracked and secret-free                                                        |
+| Git identity           | `git/gitconfig.local.symlink`                   | Generated locally and gitignored                                               |
+| Git worktree overrides | `~/.gitconfig.worktree`                         | Tracked; applied only to linked worktrees, above the machine-local include     |
+| Private SSH hosts      | `~/.ssh/config_local`                           | Preserved by the tracked SSH config                                            |
+| SOPS age identities    | `~/.config/sops/age/`                           | Machine-private, mode `600`                                                    |
+| Zed settings           | `~/.config/zed/settings.json`                   | Tracked JSONC-compatible config, no plaintext credentials                      |
+| Neovim configuration   | `~/.config/nvim`                                | `init.lua` and the plugin lock linked; Neovim's own writes land as a diff      |
+| omp configuration      | `~/.omp/agent`                                  | `AGENTS.md`, `config.yml` and `mcp.json` linked; the rest is omp's own         |
+| Orca state             | `~/Library/Application Support/Orca`, `~/.orca` | Orca's own; only the pstack model routing is linked                            |
+| btop settings          | `~/.config/btop`                                | `btop.conf` and the theme linked; btop's own writes land as a diff             |
+| Tool themes            | `~/.config`, `~/.atuin/themes`                  | lazygit, eza and Atuin theme files linked from their topics                    |
+| direnv config          | `~/.config/direnv/direnv.toml`                  | Rendered locally from the trusted roots and gitignored                         |
 
 Never place secrets in tracked configuration or simulate interpolation with
 `$VARIABLE`: Zed treats such values literally in settings fields. Prefer OAuth
@@ -795,7 +783,7 @@ that directory and direnv reloads them when the file changes. Edit the file
 with `sops edit secrets.sops.env`.
 
 A **provider key** belongs to an account, and a tool needs it wherever it
-runs, such as OpenCode's model providers. Bitwarden is where it is kept and
+runs, such as the Vultr API key. Bitwarden is where it is kept and
 rotated: one secure note per tool, named `dotfiles/provider-keys/<tool>`,
 holding `KEY=value` lines.
 
@@ -809,11 +797,8 @@ provider-keys-sync
 identity, and prints key names, never values. Run it on a new Mac and after
 changing a note. `with-provider-keys <tool> -- <command>` then decrypts that
 store into the environment of that one command; without a store it runs the
-command without keys and says so. Three shell functions start their tool this
-way, each with its own store: `opencode` (the `opencode` store,
-also used by Zed's OpenCode agent), `grok` (the `grok` store, whose
-`GITHUB_PERSONAL_ACCESS_TOKEN` authenticates the GitHub MCP server of Grok's
-plugins) and `vultr-cli` (the `vultr` store, `VULTR_API_KEY`). A tool with a
+command without keys and says so. The `vultr-cli` shell function starts its
+tool this way, with the `vultr` store and its `VULTR_API_KEY`. A tool with a
 credential store of its own, such as `gh auth login` or OMP's `/login`, keeps
 its key there instead.
 
@@ -880,13 +865,13 @@ Zed is the project editor, opened on purpose with `zed <path>`. Override
 Three tools can split a screen or hold a session, and each has one job here:
 
 - **Ghostty** owns layout: tabs, splits and the quick terminal.
-- **Herdr** owns the coding agents' sessions and their worktrees.
+- **Orca** owns the coding agents' sessions and their worktrees.
 - **tmux** owns persistence only: a session that has to outlive its terminal,
   on this Mac or a remote host. `t` attaches to one or creates it. tmux never
   starts by itself, and `tmux.conf` binds no pane navigation or resizing.
 
 Every themable tool is fixed on Catppuccin Macchiato, whatever the system
-appearance: Ghostty, Zed, Herdr, Neovim, tmux, delta, bat, fzf, btop, lazygit,
+appearance: Ghostty, Zed, Neovim, tmux, delta, bat, fzf, btop, lazygit,
 eza and Atuin. bat and delta bundle the theme; Neovim installs it as its one
 plugin; the `btop`, `lazygit`, `eza` and `atuin` topics link the official
 theme files, vendored unchanged with their upstream revision in the first
@@ -895,87 +880,28 @@ theme from their own preferences.
 
 ### Coding agents
 
-One instruction file, `agents/instructions.md`, is every coding agent's global
-`AGENTS.md`: the `agents` installer links it as `~/.claude/CLAUDE.md`,
-`~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md`, and
-`~/.gemini/AGENTS.md` for Antigravity. A
-project's own instructions still take precedence.
+omp is the one coding agent, and Orca is where it runs
+([ADR-0010](docs/adr/0010-run-omp-from-orca-as-the-only-coding-agent.md)).
+Every other agent CLI, agent desktop app and local model runner was removed,
+along with its topic, and Zed keeps its AI features off (`disable_ai`).
 
-- **Claude Code** runs from Mise; the `claude` cask is the desktop app, which
-  includes Claude Code on the desktop. `claude/settings.json` is linked, so a
-  change made through `/model` or `/config` shows up as a diff to keep or
-  discard. `~/.claude.json` and the rest of `~/.claude` stay machine-local.
-  Its `env` sets `DISABLE_UPDATES`, because Claude Code's own updater runs
-  `npm install -g` with the first Node on `PATH` and leaves a copy outside the
-  Mise declaration that shadows it; upgrade through `dot`'s software picker.
-  Its hooks run Impeccable through `claude/impeccable-hook.sh`, linked into
-  `~/.claude`, which does nothing unless the project has a root `DESIGN.md`:
-  Claude Code cannot limit a user-level hook to certain projects.
-  The remaining hook entries and the `statusLine`, which call
-  `~/.orca/agent-hooks`, belong to Orca, which writes them into this file and into
-  `herdr/codex-hooks.json` on every install or update. They are kept
-  committed rather than fought: without Orca's environment they read their
-  input and exit without a decision. Change them only through Orca.
-- **Codex** runs from Mise. Its `config.toml` records project trust, plugin
-  state and desktop preferences, so it is not versioned. Upgrade the managed CLI through
-  `dot`'s software picker; its package-manager self-update installs a separate
-  copy outside the Mise declaration and lock. Its Impeccable hooks in
-  `herdr/codex-hooks.json` run the same gate, linked as
-  `~/.codex/impeccable-hook.sh` and given Codex's own `~/.agents/skills`.
-- **OpenCode** is v2, the `opencode-v2` formula from the `anomalyco/tap` tap;
-  the `opencode-desktop` cask is its desktop app. `opencode.jsonc` declares the
-  models, the Argent MCP server, two plugins, and the MCP servers rendered from
-  the catalog below; `cli.json` holds the terminal defaults. OpenCode has no Anthropic subscription login of its own,
-  so that file pins the Anthropic auth plugin on the release line matching the
-  installed OpenCode; see the
-  [Anthropic provider notes](opencode/README.md#anthropic-provider).
-  [`opencode/README.md`](opencode/README.md#moving-from-opencode-v1) records
-  what the move from v1 changed and the deprecated form the file keeps.
-- **Grok Build** is the `grok-build` cask, which installs `grok` and its shell
-  completion. `grok/env.zsh` sets `GROK_DISABLE_AUTOUPDATER`, because its own
-  updater would install a second copy below `~/.grok` outside Homebrew.
-  `~/.grok/config.toml` records the installer, plugins and marketplace state,
-  so it stays machine-local. Grok reads the shared instructions through
-  `~/.claude/CLAUDE.md`. Sign in with `grok login`.
-- **Antigravity CLI** is the `antigravity-cli` cask, whose `agy` wrapper
-  disables the built-in updater so Homebrew owns the version. Its
-  `settings.json` holds the workspace trust list and is rewritten on every
-  start, so it stays machine-local; the shared instructions are linked as
-  `~/.gemini/AGENTS.md`. The first `agy` opens the browser sign-in.
-- **Cursor CLI** is the `cursor-cli` cask, which installs `cursor-agent`. It
-  has no user-level settings or instruction file to link; it reads a project's
-  `AGENTS.md`. Sign in with `cursor-agent login`. On any channel but `static`
-  it updates itself on start into `~/.local/share/cursor-agent` and links
-  `cursor-agent`, `agent` and `cursor` into `~/.local/bin`, a copy the cask
-  never sees; `cursor/install.sh` sets `channel` to `static` in the otherwise
-  machine-local `~/.cursor/cli-config.json` and warns while such a copy
-  remains. `cursor-agent update` still installs that copy: upgrade through
-  `dot`'s software picker.
-- **Orca** is the `stablyai/orca/orca` cask, an IDE that runs these agents in
-  terminals and worktrees and updates itself. Its agent-status hooks are
-  described under Claude Code above; its own state stays machine-local.
-- **omp** is the `omp` formula from the `can1357/tap` tap, a terminal coding
-  agent. Nothing of its configuration is linked.
-- **Herdr** is the `herdr-app` cask, a desktop workspace that runs these agents
-  side by side. `herdr/install.sh` links settings, programs, the theme and the
-  Estro layout into `~/.config/herdr-app`. For the bundled mods, helpers and
-  shortcuts, see [Estro setup](herdr/README.md). `settings.json` uses the
-  terminal font and the Catppuccin Macchiato palette for both appearances and
-  turns telemetry off. Changes made in the Settings window appear in the
-  working tree.
-  `programs.json` starts Cursor as `cursor-agent`, because Herdr's default
-  `agent` is the name Grok Build also installs. It starts Claude Code with
-  `--dangerously-skip-permissions` and Codex with
-  `--dangerously-bypass-approvals-and-sandbox`, so an agent Herdr starts runs
-  every command without asking; Codex keeps the `--no-daemon` Herdr itself
-  passes. Herdr needs `herdr-core`, which
-  Homebrew does not package: accept the install Herdr offers on first launch.
-- **T3 Code** is the `t3-code` cask, a desktop GUI for coding agents. No topic
-  links anything of it, so its settings stay machine-local.
-
-The installers of Grok, Antigravity and Cursor outside Homebrew append `PATH`
-lines to `~/.zshrc`, which is a link into this checkout. Discard that diff
-instead of committing it; `tests/zsh_startup_test.sh` fails while it is there.
+- **Orca** is the `stablyai/orca/orca` cask, an IDE that runs omp in
+  terminals and worktrees and updates itself. The `orca` topic links the pstack
+  plugin's model routing and warns about a removed agent CLI left on `PATH`,
+  which Orca would otherwise keep updating and wiring; its settings, MCP
+  servers, accounts and bots stay Orca's. [`orca/README.md`](orca/README.md)
+  lists the settings this machine expects.
+- **omp** is the `omp` formula from the `can1357/tap` tap. omp reads
+  user-level instructions only from its own agent directory, so the `agents`
+  installer links `agents/instructions.md` as `~/.omp/agent/AGENTS.md`; a
+  project's own instructions still take precedence. The `omp` topic links
+  `config.yml`, its settings, and `mcp.json`, its MCP servers, into
+  `~/.omp/agent`; omp writes both through the links from `/settings` and
+  `/mcp`, so a change made there shows up as a diff. Sign-ins, sessions and
+  history stay in that directory's databases. `update.auto` lets omp upgrade
+  itself, which it does through Homebrew. omp reads the skills
+  in `~/.agents/skills`, which `skillshare` manages, and a repository's own
+  `.agents/skills`.
 
 CodeGraph indexes are per checkout and nothing builds them automatically: the
 shared instructions tell an agent to run `codegraph init` when `.codegraph/` is
@@ -984,31 +910,26 @@ new worktrees.
 
 ### MCP servers
 
-`agents/_mcp-servers.tsv` declares the MCP servers once, one row per server
-with the agents that use it: CodeGraph and Context7 for every agent, and
-PostHog where no plugin or sign-in already covers it. `_scripts/mcp-servers`
-is its one consumer
+`agents/_mcp-servers.tsv` declares the MCP servers once, one row per server:
+CodeGraph and Context7. `_scripts/mcp-servers` is its one consumer
 ([ADR-0008](docs/adr/0008-declare-mcp-servers-once.md)):
 
-| Command                               | Purpose                                                        |
-| ------------------------------------- | -------------------------------------------------------------- |
-| `_scripts/mcp-servers render`         | Rewrite the server lists in the tracked Zed and OpenCode files |
-| `_scripts/mcp-servers render --check` | Fail when one of those files no longer matches the catalog     |
-| `_scripts/mcp-servers apply`          | Add or update the servers in Claude Code and Codex             |
+| Command                               | Purpose                                               |
+| ------------------------------------- | ----------------------------------------------------- |
+| `_scripts/mcp-servers render`         | Rewrite the server list in the tracked `omp/mcp.json` |
+| `_scripts/mcp-servers render --check` | Fail when that file no longer matches the catalog     |
 
-Edit the catalog, run `render`, and commit both. The tracked files hold
-exactly what the catalog declares, so do not edit their server lists by hand.
-`agents/install.sh` runs `apply` during `dot`: Claude Code and Codex keep MCP
-servers in machine-local files, so they receive them through `claude mcp` and
-`codex mcp`. A server one of them holds that the catalog does not declare is
-listed and left alone.
+Edit the catalog, run `render`, and commit both. The tracked file holds
+exactly what the catalog declares, so do not edit its server list by hand.
+Orca gives the omp sessions it starts its own MCP servers instead, from Orca's
+settings.
 
 ### Trusted roots
 
 A project's `.envrc`, `.env` and Mise configuration take effect without a
 per-project `direnv allow` or `mise trust` when the project lives beneath a
-trusted root: this checkout, `$WORKSPACE`, or `~/.herdr/worktrees`, where Herdr
-creates agent worktrees. Everywhere else,
+trusted root: this checkout or `$WORKSPACE`, where Orca creates agent
+worktrees. Everywhere else,
 direnv and Mise still ask. `_scripts/trusted-roots` is the one declaration of
 that list. `direnv/install.sh` renders it into the whitelist of
 `~/.config/direnv/direnv.toml`, which also loads `.env` files, and

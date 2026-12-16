@@ -428,36 +428,9 @@ url = "https://nodejs.org/dist/v26.15.0/node-v26.15.0-win-x64.zip"
 checksum = "sha256:879421a4c4fc4c77a55c8e12ac1e1dadb3c4d4a52292d89d86a853468ba97f53"
 url = "https://nodejs.org/dist/v26.15.0/node-v26.15.0-win-x64.zip"
 
-[[tools."npm:@agentclientprotocol/claude-agent-acp"]]
-version = "0.117.1"
-backend = "npm:@agentclientprotocol/claude-agent-acp"
-
-[[tools."npm:@agentclientprotocol/codex-acp"]]
-version = "2.15.0"
-backend = "npm:@agentclientprotocol/codex-acp"
-
-[[tools."npm:@anthropic-ai/claude-code"]]
-version = "2.1.347"
-backend = "npm:@anthropic-ai/claude-code"
-
-[tools."npm:@anthropic-ai/claude-code".options]
-npm_args = "--ignore-scripts=false"
-
 [[tools."npm:@colbymchenry/codegraph"]]
 version = "1.6.7"
 backend = "npm:@colbymchenry/codegraph"
-
-[[tools."npm:@deepseek-ai/dsh"]]
-version = "0.3.0-rc.2"
-backend = "npm:@deepseek-ai/dsh"
-
-[[tools."npm:@openai/codex"]]
-version = "0.177.4"
-backend = "npm:@openai/codex"
-
-[[tools."npm:@swmansion/argent"]]
-version = "0.38.0"
-backend = "npm:@swmansion/argent"
 
 [[tools."npm:eas-cli"]]
 version = "28.3.1"
