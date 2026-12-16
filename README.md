@@ -881,6 +881,11 @@ project's own instructions still take precedence.
   Its hooks run Impeccable through `claude/impeccable-hook.sh`, linked into
   `~/.claude`, which does nothing unless the project has a root `DESIGN.md`:
   Claude Code cannot limit a user-level hook to certain projects.
+  The remaining hook entries that call `~/.orca/agent-hooks` belong to Orca,
+  which writes its agent-status hooks into this file and into
+  `herdr/codex-hooks.json` on every install or update. They are kept
+  committed rather than fought: without Orca's environment they read their
+  input and exit without a decision. Change them only through Orca.
 - **Codex** runs from Mise. Its `config.toml` records project trust, plugin
   state and desktop preferences, so it is not versioned. Upgrade the managed CLI through
   `dot`'s software picker; its package-manager self-update installs a separate
