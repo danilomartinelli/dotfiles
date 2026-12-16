@@ -413,15 +413,16 @@ See [Mise maintenance](mise/README.md) for the policy interface and validation.
 | `go:mvdan.cc/sh/v3/cmd/shfmt`               | `latest`         | Shell formatting                                          |
 | `java`                                      | `temurin-25`     | Java runtime                                              |
 | `node`                                      | `lts`            | Node.js LTS                                               |
-| `npm:@anthropic-ai/claude-code`             | `2.1.346`        | Claude Code CLI                                           |
+| `npm:@anthropic-ai/claude-code`             | `2.1.347`        | Claude Code CLI                                           |
 | `npm:@agentclientprotocol/claude-agent-acp` | `0.117.1`        | Claude ACP agent                                          |
-| `npm:@agentclientprotocol/codex-acp`        | `2.14.1`         | Codex ACP agent                                           |
+| `npm:@agentclientprotocol/codex-acp`        | `2.15.0`         | Codex ACP agent                                           |
 | `npm:@colbymchenry/codegraph`               | `1.6.7`          | Repository code graph CLI                                 |
+| `npm:@deepseek-ai/dsh`                      | `0.3.0-rc.2`     | DeepSeek Harness CLI                                      |
 | `npm:@swmansion/argent`                     | `0.38.0`         | Device and simulator control MCP                          |
 | `npm:@openai/codex`                         | `0.177.4`        | Codex CLI                                                 |
 | `npm:eas-cli`                               | `28.3.1`         | Expo Application Services CLI                             |
-| `npm:neonctl`                               | `9.15.5`         | Neon CLI                                                  |
-| `npm:skills`                                | `1.10.1`         | Agent skills CLI                                          |
+| `npm:neonctl`                               | `9.16.1`         | Neon CLI                                                  |
+| `npm:skills`                                | `1.11.0`         | Agent skills CLI                                          |
 | `npm:typescript-language-server`            | `6.1.0`          | TypeScript and JavaScript language server for Claude Code |
 | `npm:wrangler`                              | `4.173.1`        | Cloudflare Workers CLI                                    |
 | `pipx:mdformat`                             | `latest`         | Markdown formatter with GFM/frontmatter plugins           |
