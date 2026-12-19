@@ -234,16 +234,25 @@ test_skillshare_configuration_waits_for_skillshare() {
   assert_contains "$fixture/stderr.log" 'Skillshare not installed'
 }
 
-# Orca's pstack-orca installer owns ~/.agents/skills and ~/.gemini/config/skills;
-# Skillshare must neither target those directories nor register a second
-# pstack-orca plugin for omp, while syncing personal skills to omp and MCP
-# servers to claude, codex and omp.
+# Orca's pstack-orca installer owns ~/.agents/skills, ~/.gemini/config/skills
+# and ~/.claude/agents; Skillshare must neither target those directories (or
+# declare claude under targets:, which implicitly scans ~/.claude/agents) nor
+# register a second pstack-orca plugin for omp, while syncing personal skills to
+# omp and MCP servers to claude, codex and omp.
 test_skillshare_config_keeps_orca_pstack_dirs_external() {
   local cfg=$REPOSITORY_ROOT/skillshare/config.yaml
   local target
 
-  if grep -Eq '[~]/\.agents/skills|[~]/\.gemini/config/skills' "$cfg"; then
-    scenario_fail 'skillshare/config.yaml must not target Orca-owned pstack-orca skill dirs'
+  if grep -Eq '[~]/\.agents/skills|[~]/\.gemini/config/skills|[~]/\.claude/agents' "$cfg"; then
+    scenario_fail 'skillshare/config.yaml must not target Orca-owned pstack-orca dirs'
+  fi
+  if awk '
+    /^targets:/ { in_targets = 1; next }
+    in_targets && /^[^ ]/ { in_targets = 0 }
+    in_targets && /^  claude:/ { found = 1 }
+    END { exit !found }
+  ' "$cfg"; then
+    scenario_fail 'skillshare/config.yaml must not declare claude under targets: (scans ~/.claude/agents)'
   fi
   if grep -Eq '^plugins:' "$cfg"; then
     scenario_fail 'skillshare/config.yaml must not duplicate Orca pstack-orca via omp plugins'

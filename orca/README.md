@@ -63,15 +63,18 @@ public one.
 ## pstack skills ownership
 
 Orca's `pstack-orca` plugin installer owns `~/.agents/skills` (119 skill
-directories, each carrying `.pstack-orca.json`) and its symlinks in
-`~/.gemini/config/skills`, keeping them current across Reinstall and upgrades.
+directories, each carrying `.pstack-orca.json`), its symlinks in
+`~/.gemini/config/skills`, and its Claude Code subagents in `~/.claude/agents`
+(`comment-sicko.md`, `poteto-agent.md`), keeping them current across Reinstall
+and upgrades.
 
-Because Skillshare's local-skill scanner treats every non-symlink directory
-with `SKILL.md` in a configured target as collectible, `skillshare/config.yaml`
-does not target `~/.agents/skills` or `~/.gemini/config/skills` and does not
-declare a second `pstack-orca` plugin for `omp`. Instead, Skillshare syncs
-personal skills from `danilomartinelli/skills` directly into
-`~/.omp/agent/skills` (plus `~/.claude/skills` and
+Because Skillshare's local-skill and local-agent scanners treat every regular
+entry in a configured target (including built-in `~/.claude/agents` whenever
+`claude` is under `targets:`) as collectible, `skillshare/config.yaml` does not
+declare `universal`, `antigravity`, `zed`, or `claude` under `targets:` (leaving
+`claude` in `mcp.targets` only) and does not declare a second `pstack-orca`
+plugin for `omp`. Instead, Skillshare syncs personal skills from
+`danilomartinelli/skills` directly into `~/.omp/agent/skills` (plus
 `~/.gemini/antigravity-cli/skills`). That gives each directory one writer and
 lets `omp` load personal skills from `~/.omp/agent/skills` alongside a single
 copy of every `pstack-orca` skill from `~/.agents/skills`.
