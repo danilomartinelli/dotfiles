@@ -908,8 +908,10 @@ features off (`disable_ai`).
   `.agents/skills`.
 - **Skillshare** is declared through the `skillshare` formula and the
   `runkids/tap/skillshare-app` desktop GUI cask. The `skillshare` topic links
-  `skillshare/config.yaml` into `~/.config/skillshare/config.yaml` and marks
-  Orca's `orca-*.ts` omp extensions as external hooks; downloaded skills,
+  `skillshare/config.yaml` into `~/.config/skillshare/config.yaml`, marks
+  Orca's `orca-*.ts` omp extensions as external hooks, carries `mcp.servers`
+  rendered from `agents/_mcp-servers.tsv`, and declares the `pstack-orca`
+  plugin for omp (`skillshare sync --all --plugins -g`); downloaded skills,
   agents, caches and backups stay outside the repository.
 
 CodeGraph indexes are per checkout and nothing builds them automatically: the
@@ -923,15 +925,17 @@ new worktrees.
 CodeGraph and Context7. `_scripts/mcp-servers` is its one consumer
 ([ADR-0008](docs/adr/0008-declare-mcp-servers-once.md)):
 
-| Command                               | Purpose                                               |
-| ------------------------------------- | ----------------------------------------------------- |
-| `_scripts/mcp-servers render`         | Rewrite the server list in the tracked `omp/mcp.json` |
-| `_scripts/mcp-servers render --check` | Fail when that file no longer matches the catalog     |
+| Command                               | Purpose                                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------------------ |
+| `_scripts/mcp-servers render`         | Rewrite `mcpServers` in `omp/mcp.json` and `mcp.servers` in `skillshare/config.yaml` |
+| `_scripts/mcp-servers render --check` | Fail when either tracked file no longer matches the catalog                          |
 
-Edit the catalog, run `render`, and commit both. The tracked file holds
-exactly what the catalog declares, so do not edit its server list by hand.
-Orca gives the omp sessions it starts its own MCP servers instead, from Orca's
-settings.
+Edit the catalog, run `render`, and commit the catalog with both rendered
+files. Both hold exactly what the catalog declares (`skillshare/config.yaml`
+uses `targets: []` so dotfiles remains the sole writer of `omp/mcp.json`), so
+do not edit either server list by hand. Orca gives the omp sessions it starts
+its own MCP servers instead, from Orca's settings; the GitHub MCP lives only in
+Orca settings because it needs sign-in (ADR-0008).
 
 ### Trusted roots
 
