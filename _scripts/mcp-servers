@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 #
-# Give omp the MCP servers agents/_mcp-servers.tsv declares.
+# Give omp and Skillshare the MCP servers agents/_mcp-servers.tsv declares.
 #
 # The catalog is the one declaration and this is its one consumer. It renders
-# the `mcpServers` member of the tracked omp/mcp.json, which the omp topic
-# links as ~/.omp/agent/mcp.json. The catalog is exhaustive there: a server it
-# does not declare is removed, which the tracked file shows as a diff.
+# the `mcpServers` member of the tracked omp/mcp.json and the `mcp.servers`
+# section of the tracked skillshare/config.yaml (with `targets: []`, so
+# omp/install.sh stays the sole writer of ~/.omp/agent/mcp.json). The catalog
+# is exhaustive in both files: a server it does not declare is removed, which
+# the tracked file shows as a diff.
 #
 # Usage: _scripts/mcp-servers render [--check]
 
@@ -14,6 +16,7 @@ set -euo pipefail
 DOTFILES_ROOT=$(CDPATH='' cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 CATALOG=${DOTFILES_MCP_CATALOG:-$DOTFILES_ROOT/agents/_mcp-servers.tsv}
 OMP_MCP=$DOTFILES_ROOT/omp/mcp.json
+SKILLSHARE_CONFIG=$DOTFILES_ROOT/skillshare/config.yaml
 
 # shellcheck source=_scripts/catalog.sh
 # shellcheck disable=SC1091
@@ -29,8 +32,9 @@ usage() {
   cat >&2 <<'EOF'
 Usage: mcp-servers render [--check]
 
-  render   Write the MCP servers of the tracked omp/mcp.json
-  --check  Report a stale file and exit 1 instead of rewriting it
+  render   Write the MCP servers of the tracked omp/mcp.json and
+           skillshare/config.yaml
+  --check  Report any stale file and exit 1 instead of rewriting it
 EOF
 }
 
@@ -93,43 +97,87 @@ omp_server() {
       + (if $environment == {} then {} else {env: $environment} end)'
 }
 
-# Print the JSON object of every server, in catalog order.
-servers() {
+# Skillshare holds the same definitions with `targets: []` so it lists and
+# validates them while dotfiles stays the sole writer of ~/.omp/agent/mcp.json.
+skillshare_server() {
+  if [ "${transports[$1]}" = remote ]; then
+    jq -cn --arg url "${targets[$1]}" '{url: $url, targets: []}'
+    return 0
+  fi
+  jq -cn --argjson environment "$(environment_json "$1")" \
+    --argjson words "$(command_json "$1")" \
+    '{command: "mise", args: (["exec", "--"] + $words)}
+      + (if $environment == {} then {} else {env: $environment} end)
+      + {targets: []}'
+}
+
+# Print the JSON object of every server for one builder, in catalog order.
+servers_for() {
+  local builder=$1
   local row servers='{}'
 
   for row in "${!names[@]}"; do
     servers=$(jq -cn --argjson servers "$servers" --arg name "${names[$row]}" \
-      --argjson server "$(omp_server "$row")" '$servers + {($name): $server}')
+      --argjson server "$("$builder" "$row")" '$servers + {($name): $server}')
   done
   printf '%s\n' "$servers"
 }
 
+STAGING_FILES=()
+
+cleanup_staging() {
+  [ "${#STAGING_FILES[@]}" -eq 0 ] || rm -f -- "${STAGING_FILES[@]}"
+}
+trap cleanup_staging EXIT
+
 render() {
   local check_only=$1
-  local staging
+  local omp_staging skillshare_staging stale=false
 
-  staging=$(mktemp "${TMPDIR:-/tmp}/mcp-servers.XXXXXX")
-  if ! servers \
-    | "$DOTFILES_ROOT/_scripts/jsonc_splice.py" "$OMP_MCP" mcpServers >"$staging"; then
-    rm -f -- "$staging"
+  omp_staging=$(mktemp "${TMPDIR:-/tmp}/mcp-servers-omp.XXXXXX")
+  STAGING_FILES+=("$omp_staging")
+  skillshare_staging=$(mktemp "${TMPDIR:-/tmp}/mcp-servers-skillshare.XXXXXX")
+  STAGING_FILES+=("$skillshare_staging")
+
+  if ! servers_for omp_server \
+    | "$DOTFILES_ROOT/_scripts/jsonc_splice.py" "$OMP_MCP" mcpServers >"$omp_staging"; then
     fail "could not render $OMP_MCP"
   fi
+  if ! servers_for skillshare_server \
+    | "$DOTFILES_ROOT/_scripts/yaml_splice.py" "$SKILLSHARE_CONFIG" mcp.servers >"$skillshare_staging"; then
+    fail "could not render $SKILLSHARE_CONFIG"
+  fi
 
-  if cmp -s "$staging" "$OMP_MCP"; then
-    rm -f -- "$staging"
+  if ! apply_staging "$check_only" "$OMP_MCP" "$omp_staging"; then
+    stale=true
+  fi
+  if ! apply_staging "$check_only" "$SKILLSHARE_CONFIG" "$skillshare_staging"; then
+    stale=true
+  fi
+
+  [ "$stale" = false ] || return 1
+}
+
+apply_staging() {
+  local check_only=$1
+  local target=$2
+  local staging=$3
+
+  if cmp -s "$staging" "$target"; then
     return 0
   fi
   if [ "$check_only" = true ]; then
-    diff -u "$OMP_MCP" "$staging" >&2 || true
-    rm -f -- "$staging"
-    printf 'mcp-servers: %s is stale; run _scripts/mcp-servers render\n' "$OMP_MCP" >&2
+    diff -u "$target" "$staging" >&2 || true
+    printf 'mcp-servers: %s is stale; run _scripts/mcp-servers render\n' "$target" >&2
     return 1
   fi
   # Written in place: the file is the source of a link, and a rename would
   # leave an editor that has it open holding the old one.
-  cat "$staging" >"$OMP_MCP"
-  rm -f -- "$staging"
-  installer_item "rendered ${OMP_MCP#"$DOTFILES_ROOT"/}"
+  if ! cat "$staging" >"$target"; then
+    printf 'mcp-servers: could not write %s\n' "$target" >&2
+    return 1
+  fi
+  installer_item "rendered ${target#"$DOTFILES_ROOT"/}"
 }
 
 [ "$#" -ge 1 ] || {

@@ -107,7 +107,7 @@ topics; hidden and underscore-prefixed names are excluded from discovery.
 | Topic discovery and load classes                | `_scripts/topic-catalog`        |
 | Setup orchestration                             | `_scripts/setup`                |
 | Global coding-agent instructions                | `agents/instructions.md`        |
-| MCP servers for omp                             | `agents/_mcp-servers.tsv`       |
+| MCP servers for omp and Skillshare              | `agents/_mcp-servers.tsv`       |
 | Trusted roots for direnv and Mise               | `_scripts/trusted-roots`        |
 | Mise configuration, trust, and lock policy      | `_scripts/mise-policy`          |
 | Public lifecycle and commands                   | `README.md`                     |
@@ -210,8 +210,14 @@ credential-free files:
   `~/.omp/agent/AGENTS.md`, the only user-level instructions omp reads. Change
   the shared instructions there, once.
 - `agents/_mcp-servers.tsv` declares the MCP servers once. Edit it and run
-  `_scripts/mcp-servers render`; never edit `mcpServers` in `omp/mcp.json` by
-  hand.
+  `_scripts/mcp-servers render`; never edit `mcpServers` in `omp/mcp.json` or
+  `mcp.servers` in `skillshare/config.yaml` by hand. Skillshare keeps
+  `targets: []` so dotfiles remains the sole writer of `omp/mcp.json`; the
+  GitHub MCP lives only in Orca settings because it needs sign-in
+  (`docs/adr/0008-declare-mcp-servers-once.md`).
+- `skillshare/config.yaml` declares `pstack-orca` under `plugins:` for `omp` so
+  the full plugin tree stays intact instead of copying individual skills into
+  `danilomartinelli/skills`.
 
 `_scripts/trusted-roots` is the one declaration of the trusted roots. direnv's
 whitelist is rendered from it by `direnv/install.sh` and Mise receives it

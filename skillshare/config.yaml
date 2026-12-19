@@ -62,7 +62,32 @@ ignore:
   - __pycache__/
 audit:
   block_threshold: CRITICAL
-mcp: {}
+mcp:
+  servers:
+    codegraph:
+      command: mise
+      args:
+        - exec
+        - --
+        - codegraph
+        - serve
+        - --mcp
+      env:
+        CODEGRAPH_TELEMETRY: "0"
+      targets: []
+    context7:
+      url: https://mcp.context7.com/mcp
+      targets: []
 hooks:
   external:
     - file: orca-*.ts
+plugins:
+  version: 2
+  packages:
+    pstack-orca:
+      source: https://github.com/posaune0423/pstack-orca.git
+      plugin: pstack-orca
+      bindings:
+        omp:
+          source: https://github.com/posaune0423/pstack-orca.git
+          plugin: pstack-orca

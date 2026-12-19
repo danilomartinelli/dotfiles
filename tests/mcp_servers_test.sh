@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # The MCP server catalog and its one consumer: what it renders into the tracked
-# omp/mcp.json.
+# omp/mcp.json and skillshare/config.yaml.
 
 set -euo pipefail
 
@@ -23,12 +23,13 @@ scenario_init dotfiles-mcp-servers-tests
 
 TAB=$'\t'
 
-# A checkout holding the consumer, a two-row catalog, and a tracked file that
-# carries a stale server, a member outside the servers, and a comment.
+# A checkout holding the consumer, a two-row catalog, and both tracked files
+# carrying stale servers, sibling settings, and comments.
 new_fixture() {
   local fixture file
   fixture=$(installer_fixture)
-  for file in _scripts/mcp-servers _scripts/jsonc_splice.py _scripts/catalog.sh \
+  for file in _scripts/mcp-servers _scripts/jsonc_splice.py \
+    _scripts/yaml_splice.py _scripts/catalog.sh \
     _scripts/installer-output.sh agents/_mcp-servers-rules.sh; do
     mkdir -p "$fixture/checkout/$(dirname "$file")"
     cp "$REPOSITORY_ROOT/$file" "$fixture/checkout/$file"
@@ -51,6 +52,24 @@ EOF
   "disabledServers": ["kept"]
 }
 EOF
+  scenario_write_file "$fixture/checkout/skillshare/config.yaml" <<'EOF'
+# yaml-language-server: $schema=https://example.invalid/skillshare.json
+mode: merge
+mcp:
+  targets: []
+  servers:
+    stale:
+      url: https://stale.invalid
+      targets: []
+  # Comment inside servers at sibling indent must not keep stale-two behind.
+    stale-two:
+      url: https://stale-two.invalid
+      targets: []
+# Section comment outside mcp must be preserved.
+hooks:
+  external:
+    - file: orca-*.ts
+EOF
   printf '%s\n' "$fixture"
 }
 
@@ -69,7 +88,7 @@ test_the_tracked_files_match_the_catalog() {
 }
 
 test_rendering_replaces_the_servers_and_nothing_else() {
-  local fixture
+  local fixture expected_yaml
   fixture=$(new_fixture)
   run_consumer "$fixture" render
 
@@ -86,32 +105,69 @@ test_rendering_replaces_the_servers_and_nothing_else() {
       "remote-one": {"type": "http", "url": "https://example.invalid/mcp"}
     }' >/dev/null || scenario_fail 'omp did not receive exactly the catalog rows'
   assert_contains "$fixture/checkout/omp/mcp.json" '// A comment the render must keep.'
+
+  expected_yaml=$(
+    cat <<'EOF'
+# yaml-language-server: $schema=https://example.invalid/skillshare.json
+mode: merge
+mcp:
+  targets: []
+  servers:
+    local-one:
+      command: mise
+      args:
+        - exec
+        - --
+        - tool
+        - serve
+        - --mcp
+      env:
+        TOOL_QUIET: "1"
+        TOOL_MODE: a
+      targets: []
+    remote-one:
+      url: https://example.invalid/mcp
+      targets: []
+# Section comment outside mcp must be preserved.
+hooks:
+  external:
+    - file: orca-*.ts
+EOF
+  )
+  assert_equal "$expected_yaml" "$(cat "$fixture/checkout/skillshare/config.yaml")" \
+    'rendered skillshare config'
 }
 
 test_a_stale_file_fails_the_check_and_is_left_alone() {
-  local fixture before
+  local fixture before_omp before_skillshare
   fixture=$(new_fixture)
-  before=$(cat "$fixture/checkout/omp/mcp.json")
+  before_omp=$(cat "$fixture/checkout/omp/mcp.json")
+  before_skillshare=$(cat "$fixture/checkout/skillshare/config.yaml")
 
   assert_fails_with_status 1 run_consumer "$fixture" render --check
   assert_contains "$fixture/stderr.log" 'omp/mcp.json is stale'
-  assert_equal "$before" "$(cat "$fixture/checkout/omp/mcp.json")" 'checked file'
+  assert_contains "$fixture/stderr.log" 'skillshare/config.yaml is stale'
+  assert_equal "$before_omp" "$(cat "$fixture/checkout/omp/mcp.json")" 'checked omp file'
+  assert_equal "$before_skillshare" "$(cat "$fixture/checkout/skillshare/config.yaml")" \
+    'checked skillshare file'
 
   run_consumer "$fixture" render
   run_consumer "$fixture" render --check
 }
 
 test_an_invalid_catalog_changes_nothing() {
-  local fixture
+  local fixture before_omp before_skillshare
   fixture=$(new_fixture)
-  local before
   printf 'bad name\tsocket\tx\t-\n' >>"$fixture/checkout/agents/_mcp-servers.tsv"
-  before=$(cat "$fixture/checkout/omp/mcp.json")
+  before_omp=$(cat "$fixture/checkout/omp/mcp.json")
+  before_skillshare=$(cat "$fixture/checkout/skillshare/config.yaml")
 
   assert_fails_with_status 1 run_consumer "$fixture" render
   assert_contains "$fixture/stderr.log" "unknown transport 'socket'"
   assert_contains "$fixture/stderr.log" "name 'bad name' may hold only"
-  assert_equal "$before" "$(cat "$fixture/checkout/omp/mcp.json")" 'rendered file'
+  assert_equal "$before_omp" "$(cat "$fixture/checkout/omp/mcp.json")" 'rendered omp file'
+  assert_equal "$before_skillshare" "$(cat "$fixture/checkout/skillshare/config.yaml")" \
+    'rendered skillshare file'
 }
 
 test_a_missing_member_is_an_error() {
@@ -120,9 +176,15 @@ test_a_missing_member_is_an_error() {
 
   if printf '{}' | "$REPOSITORY_ROOT/_scripts/jsonc_splice.py" \
     "$fixture/checkout/omp/mcp.json" absent.member >/dev/null 2>"$fixture/splice.log"; then
-    scenario_fail 'splicing an absent member succeeded'
+    scenario_fail 'splicing an absent JSONC member succeeded'
   fi
   assert_contains "$fixture/splice.log" 'no member absent.member'
+
+  if printf '{}' | "$REPOSITORY_ROOT/_scripts/yaml_splice.py" \
+    "$fixture/checkout/skillshare/config.yaml" mcp.absent >/dev/null 2>"$fixture/yaml-splice.log"; then
+    scenario_fail 'splicing an absent YAML key succeeded'
+  fi
+  assert_contains "$fixture/yaml-splice.log" 'no key mcp.absent'
 }
 
 scenario_run 'the tracked files match the catalog' \

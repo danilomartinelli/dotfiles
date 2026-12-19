@@ -44,7 +44,7 @@ catalogs, validation lists, or subsystem runbooks between files.
 | Topic discovery and load classes               | `_scripts/topic-catalog`          |
 | Setup orchestration                            | `_scripts/setup`                  |
 | Global coding-agent instructions               | `agents/instructions.md`          |
-| MCP servers for omp                            | `agents/_mcp-servers.tsv`         |
+| MCP servers for omp and Skillshare             | `agents/_mcp-servers.tsv`         |
 | Trusted roots for direnv and Mise              | `_scripts/trusted-roots`          |
 | Mise configuration, trust, and lock policy     | `_scripts/mise-policy`            |
 | Public commands and lifecycle                  | `README.md`                       |

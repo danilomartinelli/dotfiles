@@ -1,6 +1,7 @@
 # MCP servers, one row per server, consumed by _scripts/mcp-servers and checked
 # by agents/_mcp-servers-rules.sh. This is the one declaration: the tracked
-# omp/mcp.json is rendered from it and holds nothing else
+# omp/mcp.json and skillshare/config.yaml (`mcp.servers`, with `targets: []`)
+# are rendered from it and hold nothing else
 # (docs/adr/0008-declare-mcp-servers-once.md).
 # Columns: name, transport, target, environment
 #
@@ -10,7 +11,8 @@
 # credential.
 #
 # Orca gives the omp sessions it starts its own MCP servers, kept in Orca's
-# settings; this catalog serves omp started anywhere else (orca/README.md).
+# settings; the GitHub MCP lives only in Orca settings because it needs sign-in
+# (docs/adr/0008-declare-mcp-servers-once.md, orca/README.md).
 
 codegraph	local	codegraph serve --mcp	CODEGRAPH_TELEMETRY=0
 context7	remote	https://mcp.context7.com/mcp	-

@@ -46,10 +46,32 @@ The settings this machine expects are set in Orca itself:
 
 Orca adds its MCP servers to an omp session itself, so omp started by Orca
 does not read `~/.omp/agent/mcp.json`; omp started anywhere else does. The
-catalog in `agents/_mcp-servers.tsv` renders that file and declares
-`codegraph` and `context7`, the two Orca hands out that need no sign-in.
+catalog in `agents/_mcp-servers.tsv` renders both `omp/mcp.json` and
+`skillshare/config.yaml` (`mcp.servers`, with `targets: []` so dotfiles stays
+the sole writer of `omp/mcp.json`), declaring `codegraph` and `context7`. The
+GitHub MCP lives only in Orca settings because it needs sign-in
+([ADR-0008](../docs/adr/0008-declare-mcp-servers-once.md)).
 
 Agent CLI updates and the default agent can be changed only from Orca's
 Settings window. The disabled-agents list is also reachable through Orca's
 local runtime, but no installer writes it: that interface is Orca's, not a
 public one.
+
+## pstack skills through Skillshare
+
+The `pstack-orca` skill suite is declared in `skillshare/config.yaml` under
+`plugins:` (`https://github.com/posaune0423/pstack-orca.git`, target `omp`)
+rather than copied into `danilomartinelli/skills`. Keeping the full plugin tree
+together lets its relative links (`../../docs/harness/runtime.md`, `vendor/`,
+sibling skills) resolve cleanly without escaping a standalone skill root.
+
+On a fresh Mac, after `dot` links `skillshare/config.yaml`, sync skills and
+install the plugin from an ordinary shell (outside an `omp` session where
+`PI_CODING_AGENT_DIR` is set):
+
+```bash
+skillshare sync --all --plugins -g
+```
+
+To pull a newer `pstack-orca` release later, run
+`skillshare plugin update pstack-orca -g`.
