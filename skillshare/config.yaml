@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/runkids/skillshare/main/schemas/config.schema.json
+
+sources:
+  skills: ~/.config/skillshare/skills
+  agents: ~/.config/skillshare/agents
+mode: merge
+targets:
+  antigravity:
+    skills:
+      path: ~/.gemini/config/skills
+  antigravity-cli:
+    skills:
+      path: ~/.gemini/antigravity-cli/skills
+  claude:
+    skills:
+      path: ~/.claude/skills
+    agents:
+      path: ~/.claude/agents
+  codex:
+    skills:
+      path: ~/.agents/skills
+      enabled: false
+  copilot:
+    skills:
+      path: ~/.copilot/skills
+      enabled: false
+    agents:
+      path: ~/.copilot/agents
+  cursor:
+    skills:
+      path: ~/.cursor/skills
+      enabled: false
+    agents:
+      path: ~/.cursor/agents
+  gemini:
+    skills:
+      path: ~/.gemini/skills
+      enabled: false
+  hermes:
+    skills:
+      path: ~/.hermes/skills
+  omp:
+    skills:
+      path: ~/.omp/agent/skills
+      enabled: false
+  opencode:
+    skills:
+      path: ~/.config/opencode/skills
+      enabled: false
+    agents:
+      path: ~/.config/opencode/agents
+  universal:
+    skills:
+      path: ~/.agents/skills
+  zed:
+    skills:
+      path: ~/.agents/skills
+      enabled: false
+ignore:
+  - .DS_Store
+  - .git/
+  - __pycache__/
+audit:
+  block_threshold: CRITICAL
+mcp: {}
+hooks:
+  external:
+    - file: orca-*.ts

@@ -328,11 +328,11 @@ options, and Mise declarations that span lines or list several versions. See the
 <!-- generated-end -->
 
 Third-party taps are declared in `Brewfile`. `homebrew/_bundle.sh` maintains a
-narrow trust list for `anomalyco/tap`, `cameroncooke/axe`, `can1357/tap`,
-`coollabsio/coolify-cli`, `hashicorp/tap`, `psviderski/tap`, `stablyai/orca`,
-and `vultr/vultr-cli` before running `brew bundle`. Orca is declared as
-`stablyai/orca/orca`, because the bare `orca` names an unrelated, disabled
-`homebrew/cask` entry.
+narrow trust list for `cameroncooke/axe`, `can1357/tap`,
+`coollabsio/coolify-cli`, `hashicorp/tap`, `psviderski/tap`, `runkids/tap`,
+`stablyai/orca`, and `vultr/vultr-cli` before running `brew bundle`. Orca is
+declared as `stablyai/orca/orca`, because the bare `orca` names an unrelated,
+disabled `homebrew/cask` entry.
 
 [Coolify CLI](https://coolify.io/docs/cli/installation) installs the `coolify`
 command from its official tap. `coolify/completion.zsh` loads Zsh completion
@@ -342,17 +342,17 @@ from the installed CLI after `compinit`, when the command is available.
 
 <!-- generated: homebrew-casks -->
 
-| Group                     | Homebrew casks                                                                                                   |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Development               | `android-studio`, `lens`, `stablyai/orca/orca`, `postman`, `tableplus`, `zed`                                    |
-| Terminal and AWS          | `ghostty`, `session-manager-plugin`                                                                              |
-| Window and menu bar       | `bartender`, `keyclu`                                                                                            |
-| Browsers and productivity | `archiver-app`, `caffeine`, `thebrowsercompany-dia`, `google-chrome`, `google-drive`, `paste`, `raycast`, `skim` |
-| Design and media          | `cleanshot`, `figma`, `spotify`                                                                                  |
-| Communication             | `discord`, `readdle-spark`, `slack`, `whatsapp`                                                                  |
-| Network and security      | `bitwarden`, `ngrok`, `tailscale-app`, `yubico-authenticator`                                                    |
-| Runtime and containers    | `orbstack`                                                                                                       |
-| Fonts                     | `font-jetbrains-mono-nerd-font`                                                                                  |
+| Group                     | Homebrew casks                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Development               | `android-studio`, `antigravity-cli`, `claude-code`, `codex`, `lens`, `stablyai/orca/orca`, `postman`, `runkids/tap/skillshare-app`, `tableplus`, `zed` |
+| Terminal and AWS          | `ghostty`, `session-manager-plugin`                                                                                                                    |
+| Window and menu bar       | `bartender`, `keyclu`                                                                                                                                  |
+| Browsers and productivity | `archiver-app`, `caffeine`, `thebrowsercompany-dia`, `google-chrome`, `google-drive`, `paste`, `raycast`, `skim`                                       |
+| Design and media          | `cleanshot`, `figma`, `spotify`                                                                                                                        |
+| Communication             | `discord`, `readdle-spark`, `slack`, `whatsapp`                                                                                                        |
+| Network and security      | `bitwarden`, `ngrok`, `tailscale-app`, `yubico-authenticator`                                                                                          |
+| Runtime and containers    | `orbstack`                                                                                                                                             |
+| Fonts                     | `font-jetbrains-mono-nerd-font`                                                                                                                        |
 
 <!-- generated-end -->
 
@@ -365,7 +365,7 @@ from the installed CLI after `compinit`, when the command is available.
 <!-- generated-end -->
 
 Topic installers configure Ghostty, Zed, Neovim, OrbStack, Bartender, KeyClu,
-Raycast script commands, Tailscale, Orca, omp,
+Raycast script commands, Tailscale, Orca, omp, Skillshare,
 direnv, SOPS directories, SSH, Workspace, Mise, iOS Simulator and Android
 Emulator readiness, Archiver associations, the btop, lazygit, eza and Atuin
 themes, and the Dock.
@@ -430,13 +430,13 @@ See [Mise maintenance](mise/README.md) for the policy interface and validation.
 | `java`                           | `temurin-25`     | Java runtime                                                  |
 | `node`                           | `lts`            | Node.js LTS                                                   |
 | `npm:@colbymchenry/codegraph`    | `1.6.7`          | Repository code graph CLI                                     |
-| `npm:eas-cli`                    | `28.3.1`         | Expo Application Services CLI                                 |
-| `npm:neonctl`                    | `9.16.1`         | Neon CLI                                                      |
+| `npm:eas-cli`                    | `28.5.0`         | Expo Application Services CLI                                 |
+| `npm:neonctl`                    | `9.19.3`         | Neon CLI                                                      |
 | `npm:skills`                     | `1.11.0`         | Agent skills CLI that installs the repository and Orca skills |
 | `npm:typescript-language-server` | `6.1.0`          | TypeScript and JavaScript language server for omp             |
-| `npm:wrangler`                   | `4.173.1`        | Cloudflare Workers CLI                                        |
+| `npm:wrangler`                   | `4.176.0`        | Cloudflare Workers CLI                                        |
 | `pipx:mdformat`                  | `latest`         | Markdown formatter with GFM/frontmatter plugins               |
-| `pnpm`                           | `12.29.0`        | JavaScript package manager                                    |
+| `pnpm`                           | `12.30.1`        | JavaScript package manager                                    |
 | `python`                         | `3.15.3`         | Python runtime                                                |
 | `ruby`                           | `4.0`            | Ruby runtime                                                  |
 | `rust`                           | `1.100.1`        | Rust toolchain                                                |
@@ -749,6 +749,7 @@ checkout's `bin/dot`, and `dot --help` should print the dotfiles management help
 | Neovim configuration   | `~/.config/nvim`                                | `init.lua` and the plugin lock linked; Neovim's own writes land as a diff      |
 | omp configuration      | `~/.omp/agent`                                  | `AGENTS.md`, `config.yml` and `mcp.json` linked; the rest is omp's own         |
 | Orca state             | `~/Library/Application Support/Orca`, `~/.orca` | Orca's own; only the pstack model routing is linked                            |
+| Skillshare config      | `~/.config/skillshare/config.yaml`              | Linked from `skillshare/config.yaml`; skills, agents and state stay untracked  |
 | btop settings          | `~/.config/btop`                                | `btop.conf` and the theme linked; btop's own writes land as a diff             |
 | Tool themes            | `~/.config`, `~/.atuin/themes`                  | lazygit, eza and Atuin theme files linked from their topics                    |
 | direnv config          | `~/.config/direnv/direnv.toml`                  | Rendered locally from the trusted roots and gitignored                         |
@@ -880,14 +881,17 @@ theme from their own preferences.
 
 ### Coding agents
 
-omp is the one coding agent, and Orca is where it runs
+omp is the primary coding harness, and Orca is where it runs
 ([ADR-0010](docs/adr/0010-run-omp-from-orca-as-the-only-coding-agent.md)).
-Every other agent CLI, agent desktop app and local model runner was removed,
-along with its topic, and Zed keeps its AI features off (`disable_ai`).
+`claude-code` (`claude`), `codex` (`codex`) and `antigravity-cli` (`agy`) are
+declared as Homebrew casks solely so Orca can track provider usage limits, with
+no agent topics, MCP wiring or global instruction links. Every other agent CLI,
+agent desktop app and local model runner was removed, and Zed keeps its AI
+features off (`disable_ai`).
 
 - **Orca** is the `stablyai/orca/orca` cask, an IDE that runs omp in
   terminals and worktrees and updates itself. The `orca` topic links the pstack
-  plugin's model routing and warns about a removed agent CLI left on `PATH`,
+  plugin's model routing and warns about removed agent CLIs left on `PATH`,
   which Orca would otherwise keep updating and wiring; its settings, MCP
   servers, accounts and bots stay Orca's. [`orca/README.md`](orca/README.md)
   lists the settings this machine expects.
@@ -902,6 +906,11 @@ along with its topic, and Zed keeps its AI features off (`disable_ai`).
   itself, which it does through Homebrew. omp reads the skills
   in `~/.agents/skills`, which `skillshare` manages, and a repository's own
   `.agents/skills`.
+- **Skillshare** is declared through the `skillshare` formula and the
+  `runkids/tap/skillshare-app` desktop GUI cask. The `skillshare` topic links
+  `skillshare/config.yaml` into `~/.config/skillshare/config.yaml` and marks
+  Orca's `orca-*.ts` omp extensions as external hooks; downloaded skills,
+  agents, caches and backups stay outside the repository.
 
 CodeGraph indexes are per checkout and nothing builds them automatically: the
 shared instructions tell an agent to run `codegraph init` when `.codegraph/` is

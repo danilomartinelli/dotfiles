@@ -22,3 +22,6 @@ Brewfile.lock.json
 # Orca keeps the previous copy of an agent hook file it rewrites as
 # <file>.bak next to it, which for a linked file is inside this checkout.
 *.bak
+
+# omp writes a transient lock file beside linked config.yml when updating settings.
+omp/config.yml.lock

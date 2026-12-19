@@ -126,24 +126,57 @@ test_orca_links_the_pstack_model_routing() {
 }
 
 # Orca updates every agent CLI it finds through the CLI's own updater, so a
-# removed one left on PATH is named.
+# removed one left on PATH is named, while claude, codex and agy stay quiet
+# because they are declared for Orca usage-limit tracking.
 test_orca_names_a_removed_agent_cli_left_on_path() {
-  local fixture
+  local fixture cli
   fixture=$(installer_fixture)
   scenario_write_executable "$fixture/fake-bin/orca" <<<'#!/bin/sh'
   scenario_write_executable "$fixture/fake-bin/cursor-agent" <<<'#!/bin/sh'
+  for cli in claude codex agy; do
+    scenario_write_executable "$fixture/fake-bin/$cli" <<<'#!/bin/sh'
+  done
   invoke_topic "$fixture" orca
 
   assert_contains "$fixture/stderr.log" \
     "cursor-agent is still installed at $fixture/fake-bin/cursor-agent"
+  for cli in claude codex agy; do
+    assert_not_contains "$fixture/stderr.log" "$cli is still installed"
+  done
 }
 
-# omp routes every pstack role, because it is the only agent CLI installed.
+# omp routes every pstack role, because it is the primary coding harness.
 test_pstack_routes_every_role_to_omp() {
   jq -e '[.roles[] | if type == "array" then .[] else . end | .agent]
     | length > 0 and all(. == "omp")' \
     "$REPOSITORY_ROOT/orca/pstack-models.json" >/dev/null \
     || scenario_fail 'every pstack role must name omp'
+}
+
+test_skillshare_links_its_config_and_backs_up_existing() {
+  local fixture
+  fixture=$(installer_fixture)
+  scenario_write_executable "$fixture/fake-bin/skillshare" <<<'#!/bin/sh'
+  mkdir -p "$fixture/home/.config/skillshare"
+  printf 'previous config\n' >"$fixture/home/.config/skillshare/config.yaml"
+  invoke_topic "$fixture" skillshare
+
+  assert_links_to "$fixture/home/.config/skillshare/config.yaml" \
+    "$REPOSITORY_ROOT/skillshare/config.yaml"
+  assert_contains "$fixture/home/.config/skillshare/config.yaml.backup" 'previous config'
+
+  invoke_topic "$fixture" skillshare
+  assert_count "$fixture/stdout.log" 'Skillshare config already linked' 1
+}
+
+test_skillshare_configuration_waits_for_skillshare() {
+  local fixture
+  fixture=$(installer_fixture)
+  invoke_topic "$fixture" skillshare
+
+  [ ! -e "$fixture/home/.config/skillshare" ] \
+    || scenario_fail 'Skillshare configuration linked without skillshare'
+  assert_contains "$fixture/stderr.log" 'Skillshare not installed'
 }
 
 scenario_run 'omp reads the shared instructions' test_omp_reads_the_shared_instructions
@@ -161,5 +194,9 @@ scenario_run 'Orca links the pstack model routing' test_orca_links_the_pstack_mo
 scenario_run 'Orca names a removed agent CLI left on PATH' \
   test_orca_names_a_removed_agent_cli_left_on_path
 scenario_run 'pstack routes every role to omp' test_pstack_routes_every_role_to_omp
+scenario_run 'Skillshare links its config and backs up an existing file' \
+  test_skillshare_links_its_config_and_backs_up_existing
+scenario_run 'Skillshare configuration waits for skillshare' \
+  test_skillshare_configuration_waits_for_skillshare
 
 scenario_finish
