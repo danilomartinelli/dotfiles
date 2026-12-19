@@ -14,10 +14,15 @@ features off. Muse, which the repository never declared, is left alone.
 
 The pieces omp and Orca rely on stay and are pointed at them: the shared
 instructions are linked as `~/.omp/agent/AGENTS.md`, the only user-level
-instructions omp reads; the MCP catalog renders `omp/mcp.json`; CodeGraph
+instructions omp reads; the MCP catalog renders `mcp.servers` in
+`skillshare/config.yaml`, and Skillshare distributes MCP servers to `omp`,
+`claude` and `codex` as regular files (`~/.omp/agent/mcp.json`, `~/.claude.json`,
+`~/.codex/config.toml`), while the GitHub MCP stays in Orca settings; CodeGraph
 stays, because both the shared instructions and Orca's MCP servers use it; and
 `skillshare` (with its `skillshare/` topic and `runkids/tap/skillshare-app`
-desktop GUI) and `skills` stay, because omp reads the skills they install.
+desktop GUI) and `skills` stay, syncing personal skills into
+`~/.omp/agent/skills` while Orca's `pstack-orca` installer owns
+`~/.agents/skills`.
 
 ## Amendment: provider CLIs kept for Orca usage-limit tracking
 
@@ -31,9 +36,11 @@ Homebrew casks `claude-code` (`claude`), `codex` (`codex`) and
 The single-harness boundary still holds:
 
 - omp remains the default and only configured coding harness in Orca.
-- No `claude/`, `codex/` or Antigravity topics, MCP wiring, Impeccable hooks,
-  ACP adapters, desktop apps or global instruction links (`~/.claude/CLAUDE.md`,
-  `~/.codex/AGENTS.md`, `~/.gemini/AGENTS.md`) are re-added.
+- No `claude/`, `codex/` or Antigravity topics, dotfiles-owned MCP links,
+  Impeccable hooks, ACP adapters, desktop apps or global instruction links
+  (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/AGENTS.md`) are
+  re-added (Skillshare still distributes the shared MCP catalog to `claude`,
+  `codex` and `omp` via `mcp.targets`).
 - `antigravity-cli` is installed from Homebrew rather than the standalone
   installer so `agy`'s self-updater stays disabled and `~/.zshrc`/`~/.zprofile`
   need no `~/.local/bin` PATH edit.

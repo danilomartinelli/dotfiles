@@ -1,8 +1,8 @@
 # MCP servers, one row per server, consumed by _scripts/mcp-servers and checked
 # by agents/_mcp-servers-rules.sh. This is the one declaration: the tracked
-# omp/mcp.json and skillshare/config.yaml (`mcp.servers`, with `targets: []`)
-# are rendered from it and hold nothing else
-# (docs/adr/0008-declare-mcp-servers-once.md).
+# skillshare/config.yaml (`mcp.servers`, inheriting `mcp.targets`) is rendered
+# from it and holds nothing else; Skillshare distributes the servers to agent
+# config files as regular files (docs/adr/0008-declare-mcp-servers-once.md).
 # Columns: name, transport, target, environment
 #
 # transport is "remote" (target is an https URL) or "local" (target is the

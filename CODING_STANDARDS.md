@@ -385,8 +385,8 @@ classifier lists every installer and decides none of this order.
 - Zed's `settings.json` and `keymap.json` are JSONC-compatible despite their
   `.json` suffix. Comment-only lines are allowed, while formatter output omits
   trailing commas.
-- omp's `mcp.json` keeps the name omp reads and stays strict JSON; its
-  `config.yml` is YAML in the shape omp itself writes.
+- omp's `config.yml` is YAML in the shape omp itself writes; `~/.omp/agent/mcp.json`
+  is owned by Skillshare as a regular file rather than tracked here.
 - Zed uses its managed Prettier for JSON and JSONC. The repository
   `.prettierrc.json` forces the `json` parser and disables trailing commas for
   `*.jsonc`, matching Zed's documented workaround.

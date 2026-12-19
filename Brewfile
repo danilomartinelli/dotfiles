@@ -72,7 +72,7 @@ brew 'nmap'                         # Network discovery and port scanning
 brew 'can1357/tap/omp'              # omp coding agent CLI with the IDE wired in (`omp`)
 brew 'pandoc'                       # Document converter
 brew 'ripgrep'                      # Fast recursive text search
-brew 'skillshare'                   # Manage the agent skills omp reads from ~/.agents/skills
+brew 'skillshare'                   # Manage agent skills and MCP server configs across coding agents
 brew 'sops'                         # Secrets encryption with age, KMS, or PGP
 brew 'spaceman-diff'                # Visual image diffs
 brew 'stern'                        # Multi-pod Kubernetes log tailing

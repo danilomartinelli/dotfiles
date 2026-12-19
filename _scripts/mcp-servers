@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
-# Give omp and Skillshare the MCP servers agents/_mcp-servers.tsv declares.
+# Give Skillshare the MCP servers agents/_mcp-servers.tsv declares.
 #
 # The catalog is the one declaration and this is its one consumer. It renders
-# the `mcpServers` member of the tracked omp/mcp.json and the `mcp.servers`
-# section of the tracked skillshare/config.yaml (with `targets: []`, so
-# omp/install.sh stays the sole writer of ~/.omp/agent/mcp.json). The catalog
-# is exhaustive in both files: a server it does not declare is removed, which
-# the tracked file shows as a diff.
+# the `mcp.servers` section of the tracked skillshare/config.yaml without
+# per-server `targets`, so every server inherits Skillshare's `mcp.targets` and
+# Skillshare owns the agent MCP files (including ~/.omp/agent/mcp.json) as
+# regular files. The catalog is exhaustive in `mcp.servers`: a server it does
+# not declare is removed, which the tracked file shows as a diff.
 #
 # Usage: _scripts/mcp-servers render [--check]
 
@@ -15,7 +15,6 @@ set -euo pipefail
 
 DOTFILES_ROOT=$(CDPATH='' cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 CATALOG=${DOTFILES_MCP_CATALOG:-$DOTFILES_ROOT/agents/_mcp-servers.tsv}
-OMP_MCP=$DOTFILES_ROOT/omp/mcp.json
 SKILLSHARE_CONFIG=$DOTFILES_ROOT/skillshare/config.yaml
 
 # shellcheck source=_scripts/catalog.sh
@@ -32,9 +31,8 @@ usage() {
   cat >&2 <<'EOF'
 Usage: mcp-servers render [--check]
 
-  render   Write the MCP servers of the tracked omp/mcp.json and
-           skillshare/config.yaml
-  --check  Report any stale file and exit 1 instead of rewriting it
+  render   Write mcp.servers in the tracked skillshare/config.yaml
+  --check  Report a stale skillshare/config.yaml and exit 1 instead of rewriting it
 EOF
 }
 
@@ -83,32 +81,19 @@ environment_json() {
     | jq -c 'map(capture("^(?<key>[^=]+)=(?<value>.*)$")) | from_entries'
 }
 
-# omp hosts every server in its daemon, whose PATH comes from whichever
-# session started it, and Orca starts omp outside a shell. Neither need have
-# activated Mise, so a local command goes through `mise exec`.
-omp_server() {
-  if [ "${transports[$1]}" = remote ]; then
-    jq -cn --arg url "${targets[$1]}" '{type: "http", url: $url}'
-    return 0
-  fi
-  jq -cn --argjson environment "$(environment_json "$1")" \
-    --argjson words "$(command_json "$1")" \
-    '{type: "stdio", command: "mise", args: (["exec", "--"] + $words)}
-      + (if $environment == {} then {} else {env: $environment} end)'
-}
-
-# Skillshare holds the same definitions with `targets: []` so it lists and
-# validates them while dotfiles stays the sole writer of ~/.omp/agent/mcp.json.
+# Agents may start outside a shell with Mise activated (for example, omp's
+# daemon or sessions launched by Orca), so local commands go through
+# `mise exec`. Per-server `targets` is omitted so every server inherits
+# Skillshare's `mcp.targets`.
 skillshare_server() {
   if [ "${transports[$1]}" = remote ]; then
-    jq -cn --arg url "${targets[$1]}" '{url: $url, targets: []}'
+    jq -cn --arg url "${targets[$1]}" '{url: $url}'
     return 0
   fi
   jq -cn --argjson environment "$(environment_json "$1")" \
     --argjson words "$(command_json "$1")" \
     '{command: "mise", args: (["exec", "--"] + $words)}
-      + (if $environment == {} then {} else {env: $environment} end)
-      + {targets: []}'
+      + (if $environment == {} then {} else {env: $environment} end)'
 }
 
 # Print the JSON object of every server for one builder, in catalog order.
@@ -132,30 +117,17 @@ trap cleanup_staging EXIT
 
 render() {
   local check_only=$1
-  local omp_staging skillshare_staging stale=false
+  local skillshare_staging
 
-  omp_staging=$(mktemp "${TMPDIR:-/tmp}/mcp-servers-omp.XXXXXX")
-  STAGING_FILES+=("$omp_staging")
   skillshare_staging=$(mktemp "${TMPDIR:-/tmp}/mcp-servers-skillshare.XXXXXX")
   STAGING_FILES+=("$skillshare_staging")
 
-  if ! servers_for omp_server \
-    | "$DOTFILES_ROOT/_scripts/jsonc_splice.py" "$OMP_MCP" mcpServers >"$omp_staging"; then
-    fail "could not render $OMP_MCP"
-  fi
   if ! servers_for skillshare_server \
     | "$DOTFILES_ROOT/_scripts/yaml_splice.py" "$SKILLSHARE_CONFIG" mcp.servers >"$skillshare_staging"; then
     fail "could not render $SKILLSHARE_CONFIG"
   fi
 
-  if ! apply_staging "$check_only" "$OMP_MCP" "$omp_staging"; then
-    stale=true
-  fi
-  if ! apply_staging "$check_only" "$SKILLSHARE_CONFIG" "$skillshare_staging"; then
-    stale=true
-  fi
-
-  [ "$stale" = false ] || return 1
+  apply_staging "$check_only" "$SKILLSHARE_CONFIG" "$skillshare_staging"
 }
 
 apply_staging() {

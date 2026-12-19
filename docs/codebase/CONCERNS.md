@@ -47,7 +47,7 @@ Shell-startup and complete setup latency are not benchmarked.
 | `tests/setup_test.sh`, `_scripts/setup`          | Phase ordering and failure contracts                       | Use the setup fixtures and complete safe runner        |
 | Linked files their apps also write               | Both repository edits and application writes can affect it | Preserve unrelated app writes and run config checks    |
 
-The last row covers `zed/settings.json`, `omp/config.yml`, `omp/mcp.json`,
+The last row covers `zed/settings.json`, `omp/config.yml`,
 `orca/pstack-models.json`, `skillshare/config.yaml`,
 `neovim/nvim-pack-lock.json` and `btop/btop.conf`.
 

@@ -8,18 +8,20 @@ set -e
 installer_require_darwin
 installer_banner "setting up omp"
 
+# Skillshare owns ~/.omp/agent/mcp.json as a regular file and refuses to sync
+# through a symlink. Retire any link this checkout used to place there even
+# when omp is absent; leave Skillshare's regular file or any foreign link alone.
+installer_link_config --remove-owned --label "omp MCP servers" \
+  "$TOPIC_DIR/mcp.json" "$HOME/.omp/agent/mcp.json"
+
 installer_optional_command omp "omp not installed; skipping its configuration" \
   "can1357/tap/omp"
 
-# omp's user configuration lives in its agent directory, not ~/.config. Both
-# files are credential-free: sign-ins, sessions and history stay in that
-# directory's databases. omp writes config.yml from /settings and mcp.json
-# from /mcp, through the links, so a change made there shows up as a diff.
-link_agent_file() {
-  installer_link_config --label "$1" "$TOPIC_DIR/$2" "$HOME/.omp/agent/$2"
-}
-
-link_agent_file "omp settings" config.yml
-link_agent_file "omp MCP servers" mcp.json
+# omp's user configuration lives in its agent directory, not ~/.config.
+# config.yml is credential-free: sign-ins, sessions and history stay in that
+# directory's databases. omp writes config.yml from /settings through the link,
+# so a change made there shows up as a diff.
+installer_link_config --label "omp settings" \
+  "$TOPIC_DIR/config.yml" "$HOME/.omp/agent/config.yml"
 
 installer_success "omp configured"
