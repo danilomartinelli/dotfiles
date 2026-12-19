@@ -6,7 +6,8 @@ the `stablyai/orca/orca` cask from the `stablyai/orca` tap, which also puts the
 harness; the `omp` topic links omp's own configuration. `claude-code`
 (`claude`), `codex` (`codex`) and `antigravity-cli` (`agy`) are also declared
 as Homebrew casks so Orca can track provider usage limits, without agent topics,
-MCP wiring or global instruction links.
+dotfiles-owned MCP links or global instruction links (Skillshare still
+distributes the shared MCP catalog to `claude`, `codex` and `omp`).
 
 ## What this topic manages
 
@@ -46,10 +47,12 @@ The settings this machine expects are set in Orca itself:
 
 Orca adds its MCP servers to an omp session itself, so omp started by Orca
 does not read `~/.omp/agent/mcp.json`; omp started anywhere else does. The
-catalog in `agents/_mcp-servers.tsv` renders both `omp/mcp.json` and
-`skillshare/config.yaml` (`mcp.servers`, with `targets: []` so dotfiles stays
-the sole writer of `omp/mcp.json`), declaring `codegraph` and `context7`. The
-GitHub MCP lives only in Orca settings because it needs sign-in
+catalog in `agents/_mcp-servers.tsv` renders `mcp.servers` in
+`skillshare/config.yaml` (without per-server `targets`, inheriting
+`mcp.targets`: `claude`, `codex`, `omp`), declaring `codegraph` and `context7`.
+Skillshare owns `~/.omp/agent/mcp.json` as a regular file (synced by
+`skillshare/install.sh` via `skillshare sync mcp -g --no-tui`). The GitHub MCP
+lives only in Orca settings because it needs sign-in
 ([ADR-0008](../docs/adr/0008-declare-mcp-servers-once.md)).
 
 Agent CLI updates and the default agent can be changed only from Orca's
@@ -57,21 +60,37 @@ Settings window. The disabled-agents list is also reachable through Orca's
 local runtime, but no installer writes it: that interface is Orca's, not a
 public one.
 
-## pstack skills through Skillshare
+## pstack skills ownership
 
-The `pstack-orca` skill suite is declared in `skillshare/config.yaml` under
-`plugins:` (`https://github.com/posaune0423/pstack-orca.git`, target `omp`)
-rather than copied into `danilomartinelli/skills`. Keeping the full plugin tree
-together lets its relative links (`../../docs/harness/runtime.md`, `vendor/`,
-sibling skills) resolve cleanly without escaping a standalone skill root.
+Orca's `pstack-orca` plugin installer owns `~/.agents/skills` (119 skill
+directories, each carrying `.pstack-orca.json`) and its symlinks in
+`~/.gemini/config/skills`, keeping them current across Reinstall and upgrades.
 
-On a fresh Mac, after `dot` links `skillshare/config.yaml`, sync skills and
-install the plugin from an ordinary shell (outside an `omp` session where
-`PI_CODING_AGENT_DIR` is set):
+Because Skillshare's local-skill scanner treats every non-symlink directory
+with `SKILL.md` in a configured target as collectible, `skillshare/config.yaml`
+does not target `~/.agents/skills` or `~/.gemini/config/skills` and does not
+declare a second `pstack-orca` plugin for `omp`. Instead, Skillshare syncs
+personal skills from `danilomartinelli/skills` directly into
+`~/.omp/agent/skills` (plus `~/.claude/skills` and
+`~/.gemini/antigravity-cli/skills`). That gives each directory one writer and
+lets `omp` load personal skills from `~/.omp/agent/skills` alongside a single
+copy of every `pstack-orca` skill from `~/.agents/skills`.
+
+On a fresh Mac, after `dot` links `skillshare/config.yaml` and syncs MCP
+servers, sync skills, agents, extras, MCP and hooks with:
 
 ```bash
-skillshare sync --all --plugins -g
+skillshare sync --all -g
 ```
 
-To pull a newer `pstack-orca` release later, run
-`skillshare plugin update pstack-orca -g`.
+When upgrading a machine that previously had Skillshare's `pstack-orca` omp
+plugin or `universal`/`antigravity` skill targets active, run these once before
+pulling the updated config so no stale plugin registration or old Skillshare
+symlinks remain in `~/.omp/plugins` or `~/.agents/skills`:
+
+```bash
+env -u PI_CODING_AGENT_DIR skillshare plugin remove pstack-orca --target omp -g --no-tui
+env -u PI_CODING_AGENT_DIR skillshare plugin remove pstack-orca -g --no-tui
+skillshare target universal --skills=false -g
+skillshare target antigravity --skills=false -g
+```

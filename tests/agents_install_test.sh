@@ -91,18 +91,32 @@ test_foreign_instructions_at_a_retired_path_are_kept() {
   assert_contains "$fixture/home/.agents/AGENTS.md" 'hand-written'
 }
 
-test_omp_links_its_settings_and_mcp_servers() {
-  local fixture file
+test_omp_links_its_settings_and_retires_the_mcp_link() {
+  local fixture
   fixture=$(installer_fixture)
   scenario_write_executable "$fixture/fake-bin/omp" <<<'#!/bin/sh'
   mkdir -p "$fixture/home/.omp/agent"
   printf 'chosen before\n' >"$fixture/home/.omp/agent/config.yml"
+  ln -s "$REPOSITORY_ROOT/omp/mcp.json" "$fixture/home/.omp/agent/mcp.json"
   invoke_topic "$fixture" omp
 
-  for file in config.yml mcp.json; do
-    assert_links_to "$fixture/home/.omp/agent/$file" "$REPOSITORY_ROOT/omp/$file"
-  done
+  assert_links_to "$fixture/home/.omp/agent/config.yml" "$REPOSITORY_ROOT/omp/config.yml"
   assert_contains "$fixture/home/.omp/agent/config.yml.backup" 'chosen before'
+  [ ! -L "$fixture/home/.omp/agent/mcp.json" ] \
+    || scenario_fail 'retired omp MCP symlink is still present'
+}
+
+test_omp_leaves_skillshare_mcp_file_alone() {
+  local fixture
+  fixture=$(installer_fixture)
+  scenario_write_executable "$fixture/fake-bin/omp" <<<'#!/bin/sh'
+  mkdir -p "$fixture/home/.omp/agent"
+  printf '{"mcpServers":{}}\n' >"$fixture/home/.omp/agent/mcp.json"
+  invoke_topic "$fixture" omp
+
+  [ -f "$fixture/home/.omp/agent/mcp.json" ] && [ ! -L "$fixture/home/.omp/agent/mcp.json" ] \
+    || scenario_fail 'regular mcp.json must stay a regular file'
+  assert_contains "$fixture/home/.omp/agent/mcp.json" '"mcpServers"'
 }
 
 test_omp_configuration_waits_for_omp() {
@@ -111,6 +125,20 @@ test_omp_configuration_waits_for_omp() {
   invoke_topic "$fixture" omp
 
   [ ! -e "$fixture/home/.omp" ] || scenario_fail 'omp configuration linked without omp'
+  assert_contains "$fixture/stderr.log" 'omp not installed'
+}
+
+test_omp_retires_legacy_mcp_link_even_when_omp_is_absent() {
+  local fixture
+  fixture=$(installer_fixture)
+  mkdir -p "$fixture/home/.omp/agent"
+  ln -s "$REPOSITORY_ROOT/omp/mcp.json" "$fixture/home/.omp/agent/mcp.json"
+  invoke_topic "$fixture" omp
+
+  [ ! -L "$fixture/home/.omp/agent/mcp.json" ] \
+    || scenario_fail 'retired omp MCP symlink must be removed even without omp'
+  [ ! -e "$fixture/home/.omp/agent/config.yml" ] \
+    || scenario_fail 'omp settings must not link without omp'
   assert_contains "$fixture/stderr.log" 'omp not installed'
 }
 
@@ -153,20 +181,47 @@ test_pstack_routes_every_role_to_omp() {
     || scenario_fail 'every pstack role must name omp'
 }
 
-test_skillshare_links_its_config_and_backs_up_existing() {
+test_skillshare_links_its_config_and_syncs_mcp() {
   local fixture
   fixture=$(installer_fixture)
-  scenario_write_executable "$fixture/fake-bin/skillshare" <<<'#!/bin/sh'
+  scenario_write_executable "$fixture/fake-bin/skillshare" <<'EOF'
+#!/bin/sh
+printf 'skillshare %s|xdg=%s|pi=%s|codex=%s|claude=%s\n' \
+  "$*" "${XDG_CONFIG_HOME-}" "${PI_CODING_AGENT_DIR-}" "${CODEX_HOME-}" "${CLAUDE_CONFIG_DIR-}" \
+  >>"$SCENARIO_EVENT_LOG"
+exit "${FAIL_SKILLSHARE_SYNC_MCP:-0}"
+EOF
   mkdir -p "$fixture/home/.config/skillshare"
   printf 'previous config\n' >"$fixture/home/.config/skillshare/config.yaml"
-  invoke_topic "$fixture" skillshare
+  fixture_run "$fixture" \
+    XDG_CONFIG_HOME="$fixture/other-xdg" \
+    PI_CODING_AGENT_DIR="$fixture/other-omp" \
+    CODEX_HOME="$fixture/other-codex" \
+    CLAUDE_CONFIG_DIR="$fixture/other-claude" \
+    -- "$REPOSITORY_ROOT/skillshare/install.sh"
 
   assert_links_to "$fixture/home/.config/skillshare/config.yaml" \
     "$REPOSITORY_ROOT/skillshare/config.yaml"
   assert_contains "$fixture/home/.config/skillshare/config.yaml.backup" 'previous config'
+  assert_contains "$fixture/events.log" \
+    'skillshare sync mcp -g --no-tui|xdg=|pi=|codex=|claude='
+  assert_contains "$fixture/stdout.log" 'Skillshare MCP servers synced'
 
   invoke_topic "$fixture" skillshare
   assert_count "$fixture/stdout.log" 'Skillshare config already linked' 1
+}
+
+test_skillshare_fails_loudly_when_mcp_sync_fails() {
+  local fixture
+  fixture=$(installer_fixture)
+  scenario_write_executable "$fixture/fake-bin/skillshare" <<'EOF'
+#!/bin/sh
+printf 'conflict in mcp.json\n' >&2
+exit 1
+EOF
+  assert_fails_with_status 1 invoke_topic "$fixture" skillshare
+  assert_contains "$fixture/stderr.log" 'Failed to sync MCP servers through Skillshare'
+  assert_contains "$fixture/stderr.log" 'skillshare sync mcp -g --dry-run'
 }
 
 test_skillshare_configuration_waits_for_skillshare() {
@@ -179,6 +234,39 @@ test_skillshare_configuration_waits_for_skillshare() {
   assert_contains "$fixture/stderr.log" 'Skillshare not installed'
 }
 
+# Orca's pstack-orca installer owns ~/.agents/skills and ~/.gemini/config/skills;
+# Skillshare must neither target those directories nor register a second
+# pstack-orca plugin for omp, while syncing personal skills to omp and MCP
+# servers to claude, codex and omp.
+test_skillshare_config_keeps_orca_pstack_dirs_external() {
+  local cfg=$REPOSITORY_ROOT/skillshare/config.yaml
+  local target
+
+  if grep -Eq '[~]/\.agents/skills|[~]/\.gemini/config/skills' "$cfg"; then
+    scenario_fail 'skillshare/config.yaml must not target Orca-owned pstack-orca skill dirs'
+  fi
+  if grep -Eq '^plugins:' "$cfg"; then
+    scenario_fail 'skillshare/config.yaml must not duplicate Orca pstack-orca via omp plugins'
+  fi
+  awk '
+    /^  omp:/ { in_omp = 1; next }
+    in_omp && /^  [^ ]/ { in_omp = 0 }
+    in_omp && /path:[[:space:]]+~\/\.omp\/agent\/skills$/ { found_path = 1 }
+    in_omp && /enabled:[[:space:]]+false/ { disabled = 1 }
+    END { exit !(found_path && !disabled) }
+  ' "$cfg" || scenario_fail 'skillshare/config.yaml must enable omp skills at ~/.omp/agent/skills'
+  for target in claude codex omp; do
+    awk -v target="$target" '
+      /^mcp:/ { in_mcp = 1; next }
+      in_mcp && /^[^ ]/ { in_mcp = 0 }
+      in_mcp && /^  targets:/ { in_targets = 1; next }
+      in_targets && /^  [^ ]/ { in_targets = 0 }
+      in_targets && $0 == "    - " target { found = 1 }
+      END { exit !found }
+    ' "$cfg" || scenario_fail "skillshare/config.yaml must include $target in mcp.targets"
+  done
+}
+
 scenario_run 'omp reads the shared instructions' test_omp_reads_the_shared_instructions
 scenario_run 'existing instructions are backed up once' \
   test_existing_instructions_are_backed_up_once
@@ -187,16 +275,24 @@ scenario_run 'the retired instructions links are removed' \
   test_the_retired_instructions_links_are_removed
 scenario_run 'foreign instructions at a retired path are kept' \
   test_foreign_instructions_at_a_retired_path_are_kept
-scenario_run 'omp links its settings and MCP servers' \
-  test_omp_links_its_settings_and_mcp_servers
+scenario_run 'omp links its settings and retires the MCP link' \
+  test_omp_links_its_settings_and_retires_the_mcp_link
+scenario_run 'omp leaves Skillshare MCP regular file alone' \
+  test_omp_leaves_skillshare_mcp_file_alone
 scenario_run 'omp configuration waits for omp' test_omp_configuration_waits_for_omp
+scenario_run 'omp retires legacy MCP link even when omp is absent' \
+  test_omp_retires_legacy_mcp_link_even_when_omp_is_absent
 scenario_run 'Orca links the pstack model routing' test_orca_links_the_pstack_model_routing
 scenario_run 'Orca names a removed agent CLI left on PATH' \
   test_orca_names_a_removed_agent_cli_left_on_path
 scenario_run 'pstack routes every role to omp' test_pstack_routes_every_role_to_omp
-scenario_run 'Skillshare links its config and backs up an existing file' \
-  test_skillshare_links_its_config_and_backs_up_existing
+scenario_run 'Skillshare links its config and syncs MCP servers' \
+  test_skillshare_links_its_config_and_syncs_mcp
+scenario_run 'Skillshare fails loudly when MCP sync fails' \
+  test_skillshare_fails_loudly_when_mcp_sync_fails
 scenario_run 'Skillshare configuration waits for skillshare' \
   test_skillshare_configuration_waits_for_skillshare
+scenario_run 'Skillshare config keeps Orca pstack-orca dirs external' \
+  test_skillshare_config_keeps_orca_pstack_dirs_external
 
 scenario_finish

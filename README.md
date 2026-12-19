@@ -308,7 +308,7 @@ options, and Mise declarations that span lines or list several versions. See the
 | `can1357/tap/omp`                    | omp coding agent CLI with the IDE wired in (`omp`)                          |
 | `pandoc`                             | Document converter                                                          |
 | `ripgrep`                            | Fast recursive text search                                                  |
-| `skillshare`                         | Manage the agent skills omp reads from ~/.agents/skills                     |
+| `skillshare`                         | Manage agent skills and MCP server configs across coding agents             |
 | `sops`                               | Secrets encryption with age, KMS, or PGP                                    |
 | `spaceman-diff`                      | Visual image diffs                                                          |
 | `stern`                              | Multi-pod Kubernetes log tailing                                            |
@@ -736,23 +736,23 @@ checkout's `bin/dot`, and `dot --help` should print the dotfiles management help
 
 ### Configuration ownership
 
-| Configuration          | Installed location                              | Ownership rule                                                                 |
-| ---------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------ |
-| Private environment    | `~/.localrc`                                    | Generated locally, mode `600`, never committed; machine values, no credentials |
-| Provider-key stores    | `~/.config/dotfiles/provider-keys`              | Written by `provider-keys-sync`, SOPS-encrypted, mode `600`, never tracked     |
-| Shared shell defaults  | `.commonrc`                                     | Tracked and secret-free                                                        |
-| Git identity           | `git/gitconfig.local.symlink`                   | Generated locally and gitignored                                               |
-| Git worktree overrides | `~/.gitconfig.worktree`                         | Tracked; applied only to linked worktrees, above the machine-local include     |
-| Private SSH hosts      | `~/.ssh/config_local`                           | Preserved by the tracked SSH config                                            |
-| SOPS age identities    | `~/.config/sops/age/`                           | Machine-private, mode `600`                                                    |
-| Zed settings           | `~/.config/zed/settings.json`                   | Tracked JSONC-compatible config, no plaintext credentials                      |
-| Neovim configuration   | `~/.config/nvim`                                | `init.lua` and the plugin lock linked; Neovim's own writes land as a diff      |
-| omp configuration      | `~/.omp/agent`                                  | `AGENTS.md`, `config.yml` and `mcp.json` linked; the rest is omp's own         |
-| Orca state             | `~/Library/Application Support/Orca`, `~/.orca` | Orca's own; only the pstack model routing is linked                            |
-| Skillshare config      | `~/.config/skillshare/config.yaml`              | Linked from `skillshare/config.yaml`; skills, agents and state stay untracked  |
-| btop settings          | `~/.config/btop`                                | `btop.conf` and the theme linked; btop's own writes land as a diff             |
-| Tool themes            | `~/.config`, `~/.atuin/themes`                  | lazygit, eza and Atuin theme files linked from their topics                    |
-| direnv config          | `~/.config/direnv/direnv.toml`                  | Rendered locally from the trusted roots and gitignored                         |
+| Configuration          | Installed location                              | Ownership rule                                                                      |
+| ---------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Private environment    | `~/.localrc`                                    | Generated locally, mode `600`, never committed; machine values, no credentials      |
+| Provider-key stores    | `~/.config/dotfiles/provider-keys`              | Written by `provider-keys-sync`, SOPS-encrypted, mode `600`, never tracked          |
+| Shared shell defaults  | `.commonrc`                                     | Tracked and secret-free                                                             |
+| Git identity           | `git/gitconfig.local.symlink`                   | Generated locally and gitignored                                                    |
+| Git worktree overrides | `~/.gitconfig.worktree`                         | Tracked; applied only to linked worktrees, above the machine-local include          |
+| Private SSH hosts      | `~/.ssh/config_local`                           | Preserved by the tracked SSH config                                                 |
+| SOPS age identities    | `~/.config/sops/age/`                           | Machine-private, mode `600`                                                         |
+| Zed settings           | `~/.config/zed/settings.json`                   | Tracked JSONC-compatible config, no plaintext credentials                           |
+| Neovim configuration   | `~/.config/nvim`                                | `init.lua` and the plugin lock linked; Neovim's own writes land as a diff           |
+| omp configuration      | `~/.omp/agent`                                  | `AGENTS.md` and `config.yml` linked; `mcp.json` and `skills/` managed by Skillshare |
+| Orca state             | `~/Library/Application Support/Orca`, `~/.orca` | Orca's own; only the pstack model routing is linked                                 |
+| Skillshare config      | `~/.config/skillshare/config.yaml`              | Linked from `skillshare/config.yaml`; skills, agents and state stay untracked       |
+| btop settings          | `~/.config/btop`                                | `btop.conf` and the theme linked; btop's own writes land as a diff                  |
+| Tool themes            | `~/.config`, `~/.atuin/themes`                  | lazygit, eza and Atuin theme files linked from their topics                         |
+| direnv config          | `~/.config/direnv/direnv.toml`                  | Rendered locally from the trusted roots and gitignored                              |
 
 Never place secrets in tracked configuration or simulate interpolation with
 `$VARIABLE`: Zed treats such values literally in settings fields. Prefer OAuth
@@ -885,7 +885,9 @@ omp is the primary coding harness, and Orca is where it runs
 ([ADR-0010](docs/adr/0010-run-omp-from-orca-as-the-only-coding-agent.md)).
 `claude-code` (`claude`), `codex` (`codex`) and `antigravity-cli` (`agy`) are
 declared as Homebrew casks solely so Orca can track provider usage limits, with
-no agent topics, MCP wiring or global instruction links. Every other agent CLI,
+no agent topics, dotfiles-owned MCP links or global instruction links
+(Skillshare still distributes the shared MCP catalog to `claude`, `codex` and
+`omp`). Every other agent CLI,
 agent desktop app and local model runner was removed, and Zed keeps its AI
 features off (`disable_ai`).
 
@@ -899,20 +901,24 @@ features off (`disable_ai`).
   user-level instructions only from its own agent directory, so the `agents`
   installer links `agents/instructions.md` as `~/.omp/agent/AGENTS.md`; a
   project's own instructions still take precedence. The `omp` topic links
-  `config.yml`, its settings, and `mcp.json`, its MCP servers, into
-  `~/.omp/agent`; omp writes both through the links from `/settings` and
-  `/mcp`, so a change made there shows up as a diff. Sign-ins, sessions and
-  history stay in that directory's databases. `update.auto` lets omp upgrade
-  itself, which it does through Homebrew. omp reads the skills
-  in `~/.agents/skills`, which `skillshare` manages, and a repository's own
-  `.agents/skills`.
+  `config.yml`, its settings, into `~/.omp/agent` (omp writes it through the
+  link from `/settings`, so a change shows up as a diff) and retires any legacy
+  `mcp.json` symlink so Skillshare owns `~/.omp/agent/mcp.json` as a regular
+  file. Sign-ins, sessions and history stay in that directory's databases.
+  `update.auto` lets omp upgrade itself, which it does through Homebrew. omp
+  reads personal skills from `~/.omp/agent/skills` (managed by Skillshare),
+  `pstack-orca` skills from `~/.agents/skills` (managed by Orca's installer),
+  and a repository's own `.agents/skills`.
 - **Skillshare** is declared through the `skillshare` formula and the
   `runkids/tap/skillshare-app` desktop GUI cask. The `skillshare` topic links
-  `skillshare/config.yaml` into `~/.config/skillshare/config.yaml`, marks
-  Orca's `orca-*.ts` omp extensions as external hooks, carries `mcp.servers`
-  rendered from `agents/_mcp-servers.tsv`, and declares the `pstack-orca`
-  plugin for omp (`skillshare sync --all --plugins -g`); downloaded skills,
-  agents, caches and backups stay outside the repository.
+  `skillshare/config.yaml` into `~/.config/skillshare/config.yaml` and runs
+  `skillshare sync mcp -g --no-tui` to write regular MCP config files for
+  `claude`, `codex` and `omp`. The tracked config marks Orca's `orca-*.ts` omp
+  extensions as external hooks, carries `mcp.servers` rendered from
+  `agents/_mcp-servers.tsv` (inheriting `mcp.targets`), and syncs personal
+  skills to `~/.omp/agent/skills` (leaving `~/.agents/skills` and
+  `~/.gemini/config/skills` to Orca's `pstack-orca` installer). Downloaded
+  skills, agents, caches and backups stay outside the repository.
 
 CodeGraph indexes are per checkout and nothing builds them automatically: the
 shared instructions tell an agent to run `codegraph init` when `.codegraph/` is
@@ -925,16 +931,18 @@ new worktrees.
 CodeGraph and Context7. `_scripts/mcp-servers` is its one consumer
 ([ADR-0008](docs/adr/0008-declare-mcp-servers-once.md)):
 
-| Command                               | Purpose                                                                              |
-| ------------------------------------- | ------------------------------------------------------------------------------------ |
-| `_scripts/mcp-servers render`         | Rewrite `mcpServers` in `omp/mcp.json` and `mcp.servers` in `skillshare/config.yaml` |
-| `_scripts/mcp-servers render --check` | Fail when either tracked file no longer matches the catalog                          |
+| Command                               | Purpose                                                            |
+| ------------------------------------- | ------------------------------------------------------------------ |
+| `_scripts/mcp-servers render`         | Rewrite `mcp.servers` in `skillshare/config.yaml` from the catalog |
+| `_scripts/mcp-servers render --check` | Fail when `skillshare/config.yaml` no longer matches the catalog   |
 
-Edit the catalog, run `render`, and commit the catalog with both rendered
-files. Both hold exactly what the catalog declares (`skillshare/config.yaml`
-uses `targets: []` so dotfiles remains the sole writer of `omp/mcp.json`), so
-do not edit either server list by hand. Orca gives the omp sessions it starts
-its own MCP servers instead, from Orca's settings; the GitHub MCP lives only in
+Edit the catalog, run `render`, and commit the catalog with
+`skillshare/config.yaml`. `mcp.servers` holds exactly what the catalog declares
+and omits per-server `targets` so every server inherits `mcp.targets`
+(`claude`, `codex`, `omp`); do not edit `mcp.servers` by hand. `skillshare/install.sh`
+runs `skillshare sync mcp -g --no-tui` to distribute regular MCP config files
+(including `~/.omp/agent/mcp.json`). Orca gives the omp sessions it starts its
+own MCP servers instead, from Orca's settings; the GitHub MCP lives only in
 Orca settings because it needs sign-in (ADR-0008).
 
 ### Trusted roots

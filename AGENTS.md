@@ -192,15 +192,16 @@ Orca, the `stablyai/orca/orca` cask, is where it runs
 (`docs/adr/0010-run-omp-from-orca-as-the-only-coding-agent.md`). `claude-code`,
 `codex` and `antigravity-cli` are declared as Homebrew casks solely so Orca can
 track provider usage limits; do not add harness topics, instruction links or
-MCP wiring for them, do not declare any other agent CLI, agent desktop app or
-local model runner, and keep Zed's `disable_ai` on. The agent topics link only
+dotfiles-owned MCP installers for them (Skillshare's `mcp.targets` still
+distributes the shared MCP catalog to `claude`, `codex` and `omp`), do not
+declare any other agent CLI, agent desktop app or local model runner, and keep
+Zed's `disable_ai` on. The agent topics link only
 credential-free files:
 
-- `omp/config.yml`, `omp/mcp.json`, `orca/pstack-models.json`,
-  `skillshare/config.yaml`, `neovim/nvim-pack-lock.json` and `btop/btop.conf`
-  are linked files their apps also write, as Zed's settings are. A diff in one
-  may be the app's; keep or discard it deliberately rather than reverting it as
-  noise.
+- `omp/config.yml`, `orca/pstack-models.json`, `skillshare/config.yaml`,
+  `neovim/nvim-pack-lock.json` and `btop/btop.conf` are linked files their apps
+  also write, as Zed's settings are. A diff in one may be the app's; keep or
+  discard it deliberately rather than reverting it as noise.
 - Orca's settings, MCP servers, accounts and bots stay in Orca's profile
   database and `~/.orca`. Never link, move or edit `~/.orca/bots`, and leave
   the omp extensions Orca writes into `~/.omp/agent/extensions` to Orca (the
@@ -210,14 +211,21 @@ credential-free files:
   `~/.omp/agent/AGENTS.md`, the only user-level instructions omp reads. Change
   the shared instructions there, once.
 - `agents/_mcp-servers.tsv` declares the MCP servers once. Edit it and run
-  `_scripts/mcp-servers render`; never edit `mcpServers` in `omp/mcp.json` or
-  `mcp.servers` in `skillshare/config.yaml` by hand. Skillshare keeps
-  `targets: []` so dotfiles remains the sole writer of `omp/mcp.json`; the
-  GitHub MCP lives only in Orca settings because it needs sign-in
+  `_scripts/mcp-servers render`; never edit `mcp.servers` in
+  `skillshare/config.yaml` by hand. Per-server `targets` is omitted so every
+  server inherits Skillshare's `mcp.targets` (`claude`, `codex`, `omp`).
+  Skillshare is the sole writer of `~/.omp/agent/mcp.json` (as a regular file,
+  never symlinked by dotfiles) and of the other target agents' MCP files, via
+  `skillshare/install.sh`'s `skillshare sync mcp -g --no-tui`. The GitHub MCP
+  lives only in Orca settings because it needs sign-in
   (`docs/adr/0008-declare-mcp-servers-once.md`).
-- `skillshare/config.yaml` declares `pstack-orca` under `plugins:` for `omp` so
-  the full plugin tree stays intact instead of copying individual skills into
-  `danilomartinelli/skills`.
+- Orca's `pstack-orca` installer owns `~/.agents/skills` and
+  `~/.gemini/config/skills`. `skillshare/config.yaml` must not target either
+  directory (no `universal`, `antigravity`, `zed`, or `codex` pointing at
+  `~/.agents/skills`) and must not declare a duplicate `pstack-orca` omp plugin.
+  Skillshare syncs personal skills to `~/.omp/agent/skills` (`omp` target) so
+  omp loads personal skills from `~/.omp/agent/skills` and one copy of each
+  pstack skill from `~/.agents/skills`.
 
 `_scripts/trusted-roots` is the one declaration of the trusted roots. direnv's
 whitelist is rendered from it by `direnv/install.sh` and Mise receives it
