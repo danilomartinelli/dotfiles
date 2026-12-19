@@ -893,10 +893,11 @@ features off (`disable_ai`).
 
 - **Orca** is the `stablyai/orca/orca` cask, an IDE that runs omp in
   terminals and worktrees and updates itself. The `orca` topic links the pstack
-  plugin's model routing and warns about removed agent CLIs left on `PATH`,
-  which Orca would otherwise keep updating and wiring; its settings, MCP
-  servers, accounts and bots stay Orca's. [`orca/README.md`](orca/README.md)
-  lists the settings this machine expects.
+  plugin's model routing, runs `orca skills install --all` idempotently so Orca
+  owns its bundled skills in `~/.agents/skills`, and warns about removed agent
+  CLIs left on `PATH`, which Orca would otherwise keep updating and wiring; its
+  settings, MCP servers, accounts and bots stay Orca's.
+  [`orca/README.md`](orca/README.md) lists the settings this machine expects.
 - **omp** is the `omp` formula from the `can1357/tap` tap. omp reads
   user-level instructions only from its own agent directory, so the `agents`
   installer links `agents/instructions.md` as `~/.omp/agent/AGENTS.md`; a
@@ -907,8 +908,8 @@ features off (`disable_ai`).
   file. Sign-ins, sessions and history stay in that directory's databases.
   `update.auto` lets omp upgrade itself, which it does through Homebrew. omp
   reads personal skills from `~/.omp/agent/skills` (managed by Skillshare),
-  `pstack-orca` skills from `~/.agents/skills` (managed by Orca's installer),
-  and a repository's own `.agents/skills`.
+  Orca's bundled skills and `pstack-orca` skills from `~/.agents/skills`
+  (managed by Orca), and a repository's own `.agents/skills`.
 - **Skillshare** is declared through the `skillshare` formula and the
   `runkids/tap/skillshare-app` desktop GUI cask. The `skillshare` topic links
   `skillshare/config.yaml` into `~/.config/skillshare/config.yaml` and runs
@@ -916,9 +917,10 @@ features off (`disable_ai`).
   `claude`, `codex` and `omp`. The tracked config marks Orca's `orca-*.ts` omp
   extensions as external hooks, carries `mcp.servers` rendered from
   `agents/_mcp-servers.tsv` (inheriting `mcp.targets`), and syncs personal
-  skills to `~/.omp/agent/skills` (leaving `~/.agents/skills` and
-  `~/.gemini/config/skills` to Orca's `pstack-orca` installer). Downloaded
-  skills, agents, caches and backups stay outside the repository.
+  skills to `~/.omp/agent/skills` (leaving `~/.agents/skills`,
+  `~/.claude/skills`, `~/.claude/agents`, and `~/.gemini/config/skills` to Orca
+  and its `pstack-orca` installer, and never collecting Orca's bundled skills).
+  Downloaded skills, agents, caches and backups stay outside the repository.
 
 CodeGraph indexes are per checkout and nothing builds them automatically: the
 shared instructions tell an agent to run `codegraph init` when `.codegraph/` is

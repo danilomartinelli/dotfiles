@@ -21,8 +21,8 @@ instructions omp reads; the MCP catalog renders `mcp.servers` in
 stays, because both the shared instructions and Orca's MCP servers use it; and
 `skillshare` (with its `skillshare/` topic and `runkids/tap/skillshare-app`
 desktop GUI) and `skills` stay, syncing personal skills into
-`~/.omp/agent/skills` while Orca's `pstack-orca` installer owns
-`~/.agents/skills`.
+`~/.omp/agent/skills` while Orca owns its bundled skills and `pstack-orca`
+skills in `~/.agents/skills`.
 
 ## Amendment: provider CLIs kept for Orca usage-limit tracking
 

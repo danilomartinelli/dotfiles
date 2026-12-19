@@ -20,6 +20,12 @@ distributes the shared MCP catalog to `claude`, `codex` and `omp`).
 `/setup-pstack` rewrites it through the link, so a change made there shows up
 as a diff to keep or discard.
 
+`install.sh` also runs `orca skills install --all` (with profile override
+variables cleared) whenever the `orca` CLI is installed. That command reads
+Orca's local bundled skill registry offline, idempotently installing or updating
+Orca's bundled skills in `~/.agents/skills` and linking them into detected
+agent skill directories (`~/.claude/skills` and `~/.gemini/config/skills`).
+
 The installer then warns about any removed agent CLI still on `PATH`
 (`cursor-agent`, `grok`, `opencode`, `dsh`, `herdr-app`). `claude`, `codex`
 and `agy` are excluded because they are declared intentionally for usage-limit
@@ -60,16 +66,21 @@ Settings window. The disabled-agents list is also reachable through Orca's
 local runtime, but no installer writes it: that interface is Orca's, not a
 public one.
 
-## pstack skills ownership
+## Orca and pstack skills ownership
 
-Orca's `pstack-orca` plugin installer owns `~/.agents/skills` (119 skill
-directories, each carrying `.pstack-orca.json`), its symlinks in
-`~/.gemini/config/skills`, and its Claude Code subagents in `~/.claude/agents`
-(`comment-sicko.md`, `poteto-agent.md`), keeping them current across Reinstall
-and upgrades.
+Orca owns both its bundled skills (installed and updated idempotently by
+`orca/install.sh` via `orca skills install --all` into `~/.agents/skills`, with
+symlinks in `~/.claude/skills` and `~/.gemini/config/skills`) and its
+`pstack-orca` plugin skills (each carrying `.pstack-orca.json` in
+`~/.agents/skills`, with symlinks in `~/.gemini/config/skills` and Claude Code
+subagents in `~/.claude/agents`: `comment-sicko.md`, `poteto-agent.md`),
+keeping them current across Reinstall and upgrades.
 
-Because Skillshare's local-skill and local-agent scanners treat every regular
-entry in a configured target (including built-in `~/.claude/agents` whenever
+Skillshare owns only Danilo's personal skills in `~/.config/skillshare/skills`
+(`danilomartinelli/skills`) and must never collect Orca's bundled skills or
+`pstack-orca` skills into that source repository. Because Skillshare's
+local-skill and local-agent scanners treat every regular entry in a configured
+target (including built-in `~/.claude/skills` and `~/.claude/agents` whenever
 `claude` is under `targets:`) as collectible, `skillshare/config.yaml` does not
 declare `universal`, `antigravity`, `zed`, or `claude` under `targets:` (leaving
 `claude` in `mcp.targets` only) and does not declare a second `pstack-orca`
@@ -77,7 +88,8 @@ plugin for `omp`. Instead, Skillshare syncs personal skills from
 `danilomartinelli/skills` directly into `~/.omp/agent/skills` (plus
 `~/.gemini/antigravity-cli/skills`). That gives each directory one writer and
 lets `omp` load personal skills from `~/.omp/agent/skills` alongside a single
-copy of every `pstack-orca` skill from `~/.agents/skills`.
+copy of every Orca bundled skill and `pstack-orca` skill from
+`~/.agents/skills`.
 
 On a fresh Mac, after `dot` links `skillshare/config.yaml` and syncs MCP
 servers, sync skills, agents, extras, MCP and hooks with:

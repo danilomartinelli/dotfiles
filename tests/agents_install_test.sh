@@ -145,12 +145,67 @@ test_omp_retires_legacy_mcp_link_even_when_omp_is_absent() {
 test_orca_links_the_pstack_model_routing() {
   local fixture
   fixture=$(installer_fixture)
-  scenario_write_executable "$fixture/fake-bin/orca" <<<'#!/bin/sh'
-  invoke_topic "$fixture" orca
+  scenario_write_executable "$fixture/fake-bin/orca" <<'EOF'
+#!/bin/sh
+printf 'orca %s|xdg=%s|pi=%s|codex=%s|claude=%s\n' \
+  "$*" "${XDG_CONFIG_HOME-}" "${PI_CODING_AGENT_DIR-}" "${CODEX_HOME-}" "${CLAUDE_CONFIG_DIR-}" \
+  >>"$SCENARIO_EVENT_LOG"
+exit "${FAIL_ORCA_SKILLS_INSTALL:-0}"
+EOF
+  fixture_run "$fixture" \
+    XDG_CONFIG_HOME="$fixture/other-xdg" \
+    PI_CODING_AGENT_DIR="$fixture/other-omp" \
+    CODEX_HOME="$fixture/other-codex" \
+    CLAUDE_CONFIG_DIR="$fixture/other-claude" \
+    -- "$REPOSITORY_ROOT/orca/install.sh"
 
   assert_links_to "$fixture/home/.config/pstack-orca/models.json" \
     "$REPOSITORY_ROOT/orca/pstack-models.json"
+  assert_contains "$fixture/events.log" \
+    'orca skills install --all|xdg=|pi=|codex=|claude='
+  assert_contains "$fixture/stdout.log" 'Orca bundled skills installed'
   assert_not_contains "$fixture/stderr.log" 'is still installed'
+
+  invoke_topic "$fixture" orca
+  assert_count "$fixture/stdout.log" 'pstack model routing already linked' 1
+}
+
+test_orca_warns_when_bundled_skills_are_skipped() {
+  local fixture
+  fixture=$(installer_fixture)
+  scenario_write_executable "$fixture/fake-bin/orca" <<'EOF'
+#!/bin/sh
+printf "orca-cli: No change · 1 skipped: A different skill uses this name\n"
+EOF
+  invoke_topic "$fixture" orca
+
+  assert_contains "$fixture/stdout.log" '1 skipped:'
+  assert_not_contains "$fixture/stdout.log" 'Orca bundled skills installed'
+  assert_contains "$fixture/stderr.log" 'Orca skipped one or more bundled skills due to conflicts'
+  assert_contains "$fixture/stderr.log" 'orca skills install --all --dry-run'
+}
+
+test_orca_fails_loudly_when_skills_install_fails() {
+  local fixture
+  fixture=$(installer_fixture)
+  scenario_write_executable "$fixture/fake-bin/orca" <<'EOF'
+#!/bin/sh
+printf 'permission denied\n' >&2
+exit 1
+EOF
+  assert_fails_with_status 1 invoke_topic "$fixture" orca
+  assert_contains "$fixture/stderr.log" 'Failed to install Orca bundled skills'
+  assert_contains "$fixture/stderr.log" 'orca skills install --all --dry-run'
+}
+
+test_orca_configuration_waits_for_orca() {
+  local fixture
+  fixture=$(installer_fixture)
+  invoke_topic "$fixture" orca
+
+  [ ! -e "$fixture/home/.config/pstack-orca" ] \
+    || scenario_fail 'Orca configuration linked without orca'
+  assert_contains "$fixture/stderr.log" 'Orca not installed'
 }
 
 # Orca updates every agent CLI it finds through the CLI's own updater, so a
@@ -234,17 +289,18 @@ test_skillshare_configuration_waits_for_skillshare() {
   assert_contains "$fixture/stderr.log" 'Skillshare not installed'
 }
 
-# Orca's pstack-orca installer owns ~/.agents/skills, ~/.gemini/config/skills
-# and ~/.claude/agents; Skillshare must neither target those directories (or
-# declare claude under targets:, which implicitly scans ~/.claude/agents) nor
-# register a second pstack-orca plugin for omp, while syncing personal skills to
-# omp and MCP servers to claude, codex and omp.
+# Orca owns its bundled skills and pstack-orca skills in ~/.agents/skills,
+# ~/.claude/skills, ~/.gemini/config/skills and ~/.claude/agents; Skillshare
+# must neither target those directories (or declare claude under targets:, which
+# implicitly scans ~/.claude/skills and ~/.claude/agents) nor register a second
+# pstack-orca plugin for omp, while syncing personal skills to omp and MCP
+# servers to claude, codex and omp.
 test_skillshare_config_keeps_orca_pstack_dirs_external() {
   local cfg=$REPOSITORY_ROOT/skillshare/config.yaml
   local target
 
-  if grep -Eq '[~]/\.agents/skills|[~]/\.gemini/config/skills|[~]/\.claude/agents' "$cfg"; then
-    scenario_fail 'skillshare/config.yaml must not target Orca-owned pstack-orca dirs'
+  if grep -Eq '[~]/\.agents/skills|[~]/\.gemini/config/skills|[~]/\.claude/(skills|agents)' "$cfg"; then
+    scenario_fail 'skillshare/config.yaml must not target Orca-owned skill or agent dirs'
   fi
   if awk '
     /^targets:/ { in_targets = 1; next }
@@ -291,7 +347,14 @@ scenario_run 'omp leaves Skillshare MCP regular file alone' \
 scenario_run 'omp configuration waits for omp' test_omp_configuration_waits_for_omp
 scenario_run 'omp retires legacy MCP link even when omp is absent' \
   test_omp_retires_legacy_mcp_link_even_when_omp_is_absent
-scenario_run 'Orca links the pstack model routing' test_orca_links_the_pstack_model_routing
+scenario_run 'Orca links the pstack model routing and installs bundled skills' \
+  test_orca_links_the_pstack_model_routing
+scenario_run 'Orca warns when bundled skills are skipped due to conflicts' \
+  test_orca_warns_when_bundled_skills_are_skipped
+scenario_run 'Orca fails loudly when bundled skills install fails' \
+  test_orca_fails_loudly_when_skills_install_fails
+scenario_run 'Orca configuration waits for orca' \
+  test_orca_configuration_waits_for_orca
 scenario_run 'Orca names a removed agent CLI left on PATH' \
   test_orca_names_a_removed_agent_cli_left_on_path
 scenario_run 'pstack routes every role to omp' test_pstack_routes_every_role_to_omp
