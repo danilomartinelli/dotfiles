@@ -1,5 +1,5 @@
 modelRoles:
-  default: anthropic/claude-opus-5-5
+  default: google-ai-ultra/gemini-4-carbon:high
 composer:
   shape: band
 theme:

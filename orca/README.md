@@ -2,8 +2,11 @@
 
 Orca is the IDE that runs coding agents across terminals and worktrees. It is
 the `stablyai/orca/orca` cask from the `stablyai/orca` tap, which also puts the
-`orca` CLI on `PATH`. omp, the `can1357/tap/omp` formula, is the one agent CLI
-it starts; the `omp` topic links omp's own configuration.
+`orca` CLI on `PATH`. omp, the `can1357/tap/omp` formula, is the primary coding
+harness; the `omp` topic links omp's own configuration. `claude-code`
+(`claude`), `codex` (`codex`) and `antigravity-cli` (`agy`) are also declared
+as Homebrew casks so Orca can track provider usage limits, without agent topics,
+MCP wiring or global instruction links.
 
 ## What this topic manages
 
@@ -17,13 +20,11 @@ it starts; the `omp` topic links omp's own configuration.
 as a diff to keep or discard.
 
 The installer then warns about any removed agent CLI still on `PATH`
-(`claude`, `codex`, `cursor-agent`, `agy`, `grok`, `opencode`, `dsh`,
-`herdr-app`). Orca updates every agent CLI it finds through that CLI's own
-updater, which for several of them installs a copy outside Homebrew and Mise:
-`cursor-agent update` writes `~/.local/share/cursor-agent` and links `agent`,
-`cursor-agent` and `cursor` into `~/.local/bin`, and `agy update` replaces the
-binary inside its Caskroom. A CLI that is not installed is neither updated nor
-offered.
+(`cursor-agent`, `grok`, `opencode`, `dsh`, `herdr-app`). `claude`, `codex`
+and `agy` are excluded because they are declared intentionally for usage-limit
+tracking. The `antigravity-cli` cask disables `agy`'s own auto-updater so
+Homebrew manages it rather than leaving a standalone binary in `~/.local/bin`.
+A removed CLI that is not installed is neither updated nor offered.
 
 ## What stays Orca's
 
@@ -36,12 +37,12 @@ live there. Orca also writes its own omp extensions into
 
 The settings this machine expects are set in Orca itself:
 
-| Setting           | Value                             | Why                                                                     |
-| ----------------- | --------------------------------- | ----------------------------------------------------------------------- |
-| Default agent     | OMP                               | omp is the one agent CLI                                                |
-| Disabled agents   | every agent except OMP and Muse   | Orca stops offering them and removes its hooks from their configuration |
-| Agent CLI updates | Auto-update                       | Only omp remains, and `omp update` upgrades it through Homebrew         |
-| MCP servers       | `codegraph`, `context7`, `github` | Orca hands them to every omp session it starts                          |
+| Setting           | Value                                                       | Why                                                                                      |
+| ----------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Default agent     | OMP                                                         | omp is the primary coding harness                                                        |
+| Disabled agents   | every agent except OMP, Claude, Codex, Antigravity and Muse | Orca's usage gate polls Claude, Codex and Antigravity only when they stay enabled        |
+| Agent CLI updates | Auto-update                                                 | `omp update` upgrades omp through Homebrew; `antigravity-cli` disables `agy` auto-update |
+| MCP servers       | `codegraph`, `context7`, `github`                           | Orca hands them to every omp session it starts                                           |
 
 Orca adds its MCP servers to an omp session itself, so omp started by Orca
 does not read `~/.omp/agent/mcp.json`; omp started anywhere else does. The

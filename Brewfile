@@ -16,6 +16,7 @@ tap 'can1357/tap'                  # omp coding agent formula tap
 tap 'coollabsio/coolify-cli'        # Official Coolify CLI formula tap
 tap 'hashicorp/tap'                # Official HashiCorp formula tap
 tap 'psviderski/tap'                # Uncloud CLI
+tap 'runkids/tap'                  # Official Skillshare desktop app cask tap
 tap 'stablyai/orca'                # Official Orca cask tap
 tap 'vultr/vultr-cli'               # Official Vultr CLI formula tap
 
@@ -90,9 +91,13 @@ brew 'zsh-syntax-highlighting'      # Zsh command-line highlighting
 
 # Development
 cask 'android-studio'               # Android development IDE
+cask 'antigravity-cli'              # Google Antigravity CLI (`agy`), kept for Orca usage-limit tracking
+cask 'claude-code'                  # Claude Code CLI (`claude`), kept for Orca usage-limit tracking
+cask 'codex'                        # OpenAI Codex CLI (`codex`), kept for Orca usage-limit tracking
 cask 'lens'                         # Kubernetes IDE
 cask 'stablyai/orca/orca'           # Orca IDE for orchestrating coding agents across terminals and worktrees
 cask 'postman'                      # API development and testing tool
+cask 'runkids/tap/skillshare-app'   # Desktop GUI for Skillshare
 cask 'tableplus'                    # Database management tool
 cask 'zed'                          # High-performance collaborative code editor
 

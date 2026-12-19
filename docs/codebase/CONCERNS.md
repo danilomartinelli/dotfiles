@@ -48,7 +48,8 @@ Shell-startup and complete setup latency are not benchmarked.
 | Linked files their apps also write               | Both repository edits and application writes can affect it | Preserve unrelated app writes and run config checks    |
 
 The last row covers `zed/settings.json`, `omp/config.yml`, `omp/mcp.json`,
-`orca/pstack-models.json`, `neovim/nvim-pack-lock.json` and `btop/btop.conf`.
+`orca/pstack-models.json`, `skillshare/config.yaml`,
+`neovim/nvim-pack-lock.json` and `btop/btop.conf`.
 
 ## 6) Evidence
 

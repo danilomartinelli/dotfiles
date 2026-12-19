@@ -187,19 +187,25 @@ visitor.
 
 ### Coding agents
 
-omp, the `omp` formula from `can1357/tap`, is the one coding agent, and Orca,
-the `stablyai/orca/orca` cask, is where it runs
-(`docs/adr/0010-run-omp-from-orca-as-the-only-coding-agent.md`). Do not declare
-another agent CLI, agent desktop app or local model runner, and keep Zed's
-`disable_ai` on. The agent topics link only credential-free files:
+omp, the `omp` formula from `can1357/tap`, is the primary coding harness, and
+Orca, the `stablyai/orca/orca` cask, is where it runs
+(`docs/adr/0010-run-omp-from-orca-as-the-only-coding-agent.md`). `claude-code`,
+`codex` and `antigravity-cli` are declared as Homebrew casks solely so Orca can
+track provider usage limits; do not add harness topics, instruction links or
+MCP wiring for them, do not declare any other agent CLI, agent desktop app or
+local model runner, and keep Zed's `disable_ai` on. The agent topics link only
+credential-free files:
 
 - `omp/config.yml`, `omp/mcp.json`, `orca/pstack-models.json`,
-  `neovim/nvim-pack-lock.json` and `btop/btop.conf` are linked files their
-  apps also write, as Zed's settings are. A diff in one may be the app's; keep
-  or discard it deliberately rather than reverting it as noise.
+  `skillshare/config.yaml`, `neovim/nvim-pack-lock.json` and `btop/btop.conf`
+  are linked files their apps also write, as Zed's settings are. A diff in one
+  may be the app's; keep or discard it deliberately rather than reverting it as
+  noise.
 - Orca's settings, MCP servers, accounts and bots stay in Orca's profile
   database and `~/.orca`. Never link, move or edit `~/.orca/bots`, and leave
-  the omp extensions Orca writes into `~/.omp/agent/extensions` to Orca.
+  the omp extensions Orca writes into `~/.omp/agent/extensions` to Orca (the
+  tracked `skillshare/config.yaml` marks `orca-*.ts` as external hooks for the
+  same reason).
 - `agents/install.sh` links `agents/instructions.md` as
   `~/.omp/agent/AGENTS.md`, the only user-level instructions omp reads. Change
   the shared instructions there, once.

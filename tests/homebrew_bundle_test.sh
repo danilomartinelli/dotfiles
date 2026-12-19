@@ -56,6 +56,8 @@ test_trust_then_bundle() {
   assert_before "$fixture/events.log" 'brew tap vultr/vultr-cli' 'brew trust --tap vultr/vultr-cli'
   assert_before "$fixture/events.log" 'brew tap psviderski/tap' 'brew trust --tap psviderski/tap'
   assert_before "$fixture/events.log" 'brew trust --tap psviderski/tap' "brew bundle --file $fixture/Brewfile"
+  assert_before "$fixture/events.log" 'brew tap runkids/tap' 'brew trust --tap runkids/tap'
+  assert_before "$fixture/events.log" 'brew trust --tap runkids/tap' "brew bundle --file $fixture/Brewfile"
   assert_before "$fixture/events.log" 'brew trust --tap vultr/vultr-cli' "brew bundle --file $fixture/Brewfile"
 }
 
