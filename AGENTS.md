@@ -219,14 +219,19 @@ credential-free files:
   `skillshare/install.sh`'s `skillshare sync mcp -g --no-tui`. The GitHub MCP
   lives only in Orca settings because it needs sign-in
   (`docs/adr/0008-declare-mcp-servers-once.md`).
-- Orca's `pstack-orca` installer owns `~/.agents/skills`,
-  `~/.gemini/config/skills` and `~/.claude/agents`. `skillshare/config.yaml`
-  must not target those directories (no `universal`, `antigravity`, `zed`,
-  `claude` under `targets:`, or `codex` pointing at `~/.agents/skills`) and must
-  not declare a duplicate `pstack-orca` omp plugin; `claude` stays in
-  `mcp.targets` only. Skillshare syncs personal skills to `~/.omp/agent/skills`
-  (`omp` target) so omp loads personal skills from `~/.omp/agent/skills` and one
-  copy of each pstack skill from `~/.agents/skills`.
+- Orca owns both its bundled skills (`orca/install.sh` runs
+  `orca skills install --all` idempotently into `~/.agents/skills`, linking
+  them into `~/.claude/skills` and `~/.gemini/config/skills`) and `pstack-orca`
+  skills in `~/.agents/skills` (linked into `~/.gemini/config/skills`, with
+  `pstack-orca` subagents in `~/.claude/agents`).
+  `skillshare/config.yaml` must not target those directories (no `universal`,
+  `antigravity`, `zed`, `claude` under `targets:`, or `codex` pointing at
+  `~/.agents/skills`), must not declare a duplicate `pstack-orca` omp plugin,
+  and Skillshare must never collect Orca's bundled skills into
+  `~/.config/skillshare/skills`; `claude` stays in `mcp.targets` only.
+  Skillshare syncs personal skills to `~/.omp/agent/skills` (`omp` target) so
+  omp loads personal skills from `~/.omp/agent/skills` and one copy of each
+  Orca bundled skill and pstack skill from `~/.agents/skills`.
 
 `_scripts/trusted-roots` is the one declaration of the trusted roots. direnv's
 whitelist is rendered from it by `direnv/install.sh` and Mise receives it
