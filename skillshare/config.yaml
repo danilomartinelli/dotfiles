@@ -8,11 +8,6 @@ targets:
   antigravity-cli:
     skills:
       path: ~/.gemini/antigravity-cli/skills
-  claude:
-    skills:
-      path: ~/.claude/skills
-    agents:
-      path: ~/.claude/agents
   codex:
     skills:
       path: ~/.codex/skills

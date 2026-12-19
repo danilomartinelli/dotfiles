@@ -219,13 +219,14 @@ credential-free files:
   `skillshare/install.sh`'s `skillshare sync mcp -g --no-tui`. The GitHub MCP
   lives only in Orca settings because it needs sign-in
   (`docs/adr/0008-declare-mcp-servers-once.md`).
-- Orca's `pstack-orca` installer owns `~/.agents/skills` and
-  `~/.gemini/config/skills`. `skillshare/config.yaml` must not target either
-  directory (no `universal`, `antigravity`, `zed`, or `codex` pointing at
-  `~/.agents/skills`) and must not declare a duplicate `pstack-orca` omp plugin.
-  Skillshare syncs personal skills to `~/.omp/agent/skills` (`omp` target) so
-  omp loads personal skills from `~/.omp/agent/skills` and one copy of each
-  pstack skill from `~/.agents/skills`.
+- Orca's `pstack-orca` installer owns `~/.agents/skills`,
+  `~/.gemini/config/skills` and `~/.claude/agents`. `skillshare/config.yaml`
+  must not target those directories (no `universal`, `antigravity`, `zed`,
+  `claude` under `targets:`, or `codex` pointing at `~/.agents/skills`) and must
+  not declare a duplicate `pstack-orca` omp plugin; `claude` stays in
+  `mcp.targets` only. Skillshare syncs personal skills to `~/.omp/agent/skills`
+  (`omp` target) so omp loads personal skills from `~/.omp/agent/skills` and one
+  copy of each pstack skill from `~/.agents/skills`.
 
 `_scripts/trusted-roots` is the one declaration of the trusted roots. direnv's
 whitelist is rendered from it by `direnv/install.sh` and Mise receives it
