@@ -1,5 +1,5 @@
 modelRoles:
-  default: google-ai-ultra/gemini-4-carbon:high
+  default: openai-codex/gpt-6.3-astra
 composer:
   shape: band
 theme:
