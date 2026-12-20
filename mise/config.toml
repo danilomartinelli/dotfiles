@@ -19,6 +19,7 @@ java = "temurin-25"                                             # Java runtime
 node = "lts"                                                    # Node.js LTS
 "npm:@colbymchenry/codegraph" = "1.6.7"                         # Repository code graph CLI
 "npm:eas-cli" = "28.5.0"                                        # Expo Application Services CLI
+"npm:mcp-remote" = "0.19.0"                                     # Stdio proxy for remote MCP servers
 "npm:neonctl" = "9.19.3"                                         # Neon CLI
 "npm:skills" = "1.11.0"                                          # Agent skills CLI that installs the repository and Orca skills
 "npm:typescript-language-server" = { version = "6.1.0", npm_args = "typescript@6.0.3" } # TypeScript and JavaScript language server for omp

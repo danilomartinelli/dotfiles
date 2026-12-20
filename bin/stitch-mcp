@@ -1,0 +1,58 @@
+#!/bin/sh
+#
+# Start the Google Stitch remote MCP server over stdio with its provider key.
+#
+# Uses mcp-remote --header-command to read STITCH_API_KEY from the `stitch`
+# provider-key store without placing the credential in a shell environment,
+# process arguments, or tracked configuration.
+#
+# USAGE:
+#
+#   $ stitch-mcp
+
+set -eu
+
+DOTFILES_ROOT=$(CDPATH='' cd -P -- "$(dirname -- "$0")/.." && pwd)
+STITCH_MCP_URL=https://stitch.googleapis.com/mcp
+
+usage() {
+  cat >&2 <<'EOF'
+Usage: stitch-mcp
+
+Proxy the remote Google Stitch MCP server over stdio using STITCH_API_KEY
+from the `stitch` provider-key store.
+EOF
+}
+
+case ${1-} in
+  '') ;;
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  *)
+    usage
+    exit 2
+    ;;
+esac
+
+header_helper=$DOTFILES_ROOT/_scripts/stitch-mcp-header
+escaped_helper=$(printf '%s' "$header_helper" | sed "s/'/'\\\\''/g")
+header_command="'$escaped_helper'"
+
+if command -v mcp-remote >/dev/null 2>&1; then
+  exec mcp-remote \
+    "$STITCH_MCP_URL" \
+    --transport http-only \
+    --no-oauth \
+    --header-command "$header_command"
+fi
+
+# Apps launching this outside an interactive shell may not have Homebrew on PATH.
+PATH=$PATH:/opt/homebrew/bin:/usr/local/bin
+exec "$DOTFILES_ROOT/_scripts/mise-policy" "$DOTFILES_ROOT" run exec -- \
+  mcp-remote \
+  "$STITCH_MCP_URL" \
+  --transport http-only \
+  --no-oauth \
+  --header-command "$header_command"

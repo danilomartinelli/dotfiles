@@ -60,6 +60,12 @@ mcp:
         CODEGRAPH_TELEMETRY: "0"
     context7:
       url: https://mcp.context7.com/mcp
+    stitch:
+      command: mise
+      args:
+        - exec
+        - --
+        - stitch-mcp
   targets:
     - claude
     - codex

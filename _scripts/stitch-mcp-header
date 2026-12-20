@@ -1,0 +1,41 @@
+#!/bin/sh
+#
+# Emit the Stitch MCP API key header for `mcp-remote --header-command`.
+#
+# Reads STITCH_API_KEY from the `stitch` provider-key store via
+# with-provider-keys so the credential never enters a shell environment,
+# process arguments, or a temporary file.
+
+set -eu
+
+DOTFILES_ROOT=$(CDPATH='' cd -P -- "$(dirname -- "$0")/.." && pwd)
+
+usage() {
+  cat >&2 <<'EOF'
+Usage: _scripts/stitch-mcp-header
+
+Print the X-Goog-Api-Key header line for mcp-remote --header-command.
+EOF
+}
+
+case ${1-} in
+  '') ;;
+  -h | --help)
+    usage
+    exit 0
+    ;;
+  *)
+    usage
+    exit 2
+    ;;
+esac
+
+# shellcheck disable=SC2016 # Expanded by the child sh after with-provider-keys exports STITCH_API_KEY.
+exec "$DOTFILES_ROOT/bin/with-provider-keys" stitch -- sh -c '
+  if [ -z "${STITCH_API_KEY-}" ]; then
+    printf "stitch-mcp: STITCH_API_KEY is missing from the stitch provider-key store\n" >&2
+    printf "  store it in Bitwarden as dotfiles/provider-keys/stitch and run: provider-keys-sync stitch\n" >&2
+    exit 1
+  fi
+  printf "X-Goog-Api-Key: %s\n" "$STITCH_API_KEY"
+'

@@ -431,6 +431,7 @@ See [Mise maintenance](mise/README.md) for the policy interface and validation.
 | `node`                           | `lts`            | Node.js LTS                                                   |
 | `npm:@colbymchenry/codegraph`    | `1.6.7`          | Repository code graph CLI                                     |
 | `npm:eas-cli`                    | `28.5.0`         | Expo Application Services CLI                                 |
+| `npm:mcp-remote`                 | `0.19.0`         | Stdio proxy for remote MCP servers                            |
 | `npm:neonctl`                    | `9.19.3`         | Neon CLI                                                      |
 | `npm:skills`                     | `1.11.0`         | Agent skills CLI that installs the repository and Orca skills |
 | `npm:typescript-language-server` | `6.1.0`          | TypeScript and JavaScript language server for omp             |
@@ -472,8 +473,9 @@ subcommand form.
 | `provider-keys-sync` | `provider-keys-sync [tool...]`: copy provider keys from Bitwarden to this Mac's encrypted stores |
 | `set-defaults`       | Apply tracked macOS preferences                                                                  |
 | `sops-key-create`    | `sops-key-create <role>`: create a non-overwriting age identity                                  |
-| `with-provider-keys` | `with-provider-keys <tool> -- <command>`: run a command with one tool's provider keys            |
 | `ssh-key-create`     | `ssh-key-create <role> [--rsa]`: create a non-overwriting SSH key                                |
+| `stitch-mcp`         | Proxy Google Stitch's remote MCP server over stdio using the `stitch` provider-key store         |
+| `with-provider-keys` | `with-provider-keys <tool> -- <command>`: run a command with one tool's provider keys            |
 
 ### Mobile simulator provisioning
 
@@ -930,7 +932,9 @@ new worktrees.
 ### MCP servers
 
 `agents/_mcp-servers.tsv` declares the MCP servers once, one row per server:
-CodeGraph and Context7. `_scripts/mcp-servers` is its one consumer
+CodeGraph, Context7 and Stitch (`stitch-mcp` proxies the remote server through
+`mcp-remote` and reads `STITCH_API_KEY` from the `stitch` provider-key store).
+`_scripts/mcp-servers` is its one consumer
 ([ADR-0008](docs/adr/0008-declare-mcp-servers-once.md)):
 
 | Command                               | Purpose                                                            |

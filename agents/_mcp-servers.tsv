@@ -16,3 +16,4 @@
 
 codegraph	local	codegraph serve --mcp	CODEGRAPH_TELEMETRY=0
 context7	remote	https://mcp.context7.com/mcp	-
+stitch	local	stitch-mcp	-

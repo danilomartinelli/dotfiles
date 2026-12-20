@@ -55,7 +55,8 @@ Orca adds its MCP servers to an omp session itself, so omp started by Orca
 does not read `~/.omp/agent/mcp.json`; omp started anywhere else does. The
 catalog in `agents/_mcp-servers.tsv` renders `mcp.servers` in
 `skillshare/config.yaml` (without per-server `targets`, inheriting
-`mcp.targets`: `claude`, `codex`, `omp`), declaring `codegraph` and `context7`.
+`mcp.targets`: `claude`, `codex`, `omp`), declaring `codegraph`, `context7` and
+`stitch`.
 Skillshare owns `~/.omp/agent/mcp.json` as a regular file (synced by
 `skillshare/install.sh` via `skillshare sync mcp -g --no-tui`). The GitHub MCP
 lives only in Orca settings because it needs sign-in

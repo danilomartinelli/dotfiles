@@ -292,6 +292,86 @@ test_use_sops_reports_a_missing_or_unreadable_file() {
   assert_fails_with_status 1 use_sops_in "$fixture" FAIL_SOPS=1
 }
 
+# Build a fixture checkout containing stitch-mcp and its private header helper.
+stitch_fixture() {
+  local fixture file
+  fixture=$(new_fixture)
+  for file in bin/stitch-mcp bin/with-provider-keys _scripts/stitch-mcp-header; do
+    mkdir -p "$fixture/checkout/$(dirname "$file")"
+    cp "$REPOSITORY_ROOT/$file" "$fixture/checkout/$file"
+    chmod +x "$fixture/checkout/$file"
+  done
+  printf '%s\n' "$fixture"
+}
+
+test_stitch_mcp_proxies_remote_server_with_provider_key_header() {
+  local fixture
+  fixture=$(stitch_fixture)
+  mkdir -p "$fixture/home/.config/dotfiles/provider-keys"
+  printf 'sealed:STITCH_API_KEY=fixture-stitch-secret\n' \
+    >"$(store_of "$fixture" stitch)"
+
+  scenario_write_executable "$fixture/fake-bin/mcp-remote" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$*" >"$FAKE_ARGV_LOG"
+header_cmd=''
+while [ "$#" -gt 0 ]; do
+  if [ "$1" = --header-command ]; then
+    header_cmd=$2
+    shift 2
+    continue
+  fi
+  shift
+done
+printf 'header:%s\n' "$(sh -c "$header_cmd")"
+EOF
+
+  fixture_run "$fixture" FAKE_ARGV_LOG="$fixture/argv.log" \
+    -- "$fixture/checkout/bin/stitch-mcp"
+
+  assert_contains "$fixture/argv.log" \
+    'https://stitch.googleapis.com/mcp --transport http-only --no-oauth --header-command '
+  assert_not_contains "$fixture/argv.log" 'fixture-stitch-secret'
+  assert_contains "$fixture/stdout.log" 'header:X-Goog-Api-Key: fixture-stitch-secret'
+}
+
+test_stitch_mcp_header_fails_clearly_when_key_is_missing() {
+  local fixture
+  fixture=$(stitch_fixture)
+
+  assert_fails_with_status 1 fixture_run "$fixture" \
+    -- "$fixture/checkout/_scripts/stitch-mcp-header"
+  assert_empty "$fixture/stdout.log"
+  assert_contains "$fixture/stderr.log" 'STITCH_API_KEY is missing'
+  assert_contains "$fixture/stderr.log" 'provider-keys-sync stitch'
+}
+
+test_stitch_mcp_falls_back_to_mise_policy_when_mcp_remote_is_absent() {
+  local fixture
+  fixture=$(stitch_fixture)
+  scenario_write_executable "$fixture/checkout/_scripts/mise-policy" <<'EOF'
+#!/bin/sh
+printf 'mise-policy:%s\n' "$*"
+EOF
+
+  fixture_run "$fixture" -- "$fixture/checkout/bin/stitch-mcp"
+
+  assert_contains "$fixture/stdout.log" \
+    "mise-policy:$fixture/checkout run exec -- mcp-remote https://stitch.googleapis.com/mcp --transport http-only --no-oauth --header-command "
+}
+
+test_stitch_mcp_usage_and_argument_guards() {
+  local fixture
+  fixture=$(stitch_fixture)
+
+  fixture_run "$fixture" -- "$fixture/checkout/bin/stitch-mcp" --help
+  assert_fails_with_status 2 fixture_run "$fixture" \
+    -- "$fixture/checkout/bin/stitch-mcp" unexpected
+  fixture_run "$fixture" -- "$fixture/checkout/_scripts/stitch-mcp-header" --help
+  assert_fails_with_status 2 fixture_run "$fixture" \
+    -- "$fixture/checkout/_scripts/stitch-mcp-header" unexpected
+}
+
 scenario_run 'syncing writes an encrypted private store per noted tool' \
   test_syncing_writes_an_encrypted_private_store_per_noted_tool
 scenario_run 'syncing prints key names and never values' \
@@ -322,5 +402,13 @@ scenario_run 'use sops loads the project file and watches it' \
   test_use_sops_loads_the_project_file_and_watches_it
 scenario_run 'use sops reports a missing or unreadable file' \
   test_use_sops_reports_a_missing_or_unreadable_file
+scenario_run 'stitch-mcp proxies the remote server using the provider-key header command' \
+  test_stitch_mcp_proxies_remote_server_with_provider_key_header
+scenario_run 'stitch-mcp header helper fails clearly when STITCH_API_KEY is missing' \
+  test_stitch_mcp_header_fails_clearly_when_key_is_missing
+scenario_run 'stitch-mcp falls back to mise-policy when mcp-remote is absent' \
+  test_stitch_mcp_falls_back_to_mise_policy_when_mcp_remote_is_absent
+scenario_run 'stitch-mcp enforces usage and argument guards' \
+  test_stitch_mcp_usage_and_argument_guards
 
 scenario_finish
